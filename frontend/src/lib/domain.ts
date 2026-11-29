@@ -1,7 +1,25 @@
 /**
- * Domain constants for ThreatLens. The UI reads labels, copy and colours from here
- * and never hard-codes them, so a change in one place shows up everywhere.
+ * Domain constants for ThreatLens. The UI reads labels, copy, icons and colours from
+ * here and never hard-codes them, so a change in one place shows up everywhere.
  */
+import {
+  Ban,
+  CircleCheck,
+  CircleDashed,
+  CircleSlash,
+  CircleX,
+  Fingerprint,
+  Globe,
+  Link2,
+  type LucideIcon,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  ShieldX,
+} from 'lucide-react'
+
+import type { IocType, ProviderResult, ProviderStatus, Verdict } from '@/lib/api'
 
 /** Build-plan modules, used to tag roadmap items in the navigation. */
 export const MODULES = {
@@ -18,3 +36,210 @@ export const MODULES = {
 } as const
 
 export type ModuleTag = keyof typeof MODULES
+
+// ---- Indicator types -------------------------------------------------------
+
+export const IOC_TYPE_META: Record<IocType, { label: string; icon: LucideIcon }> = {
+  ipv4: { label: 'IPv4', icon: Server },
+  ipv6: { label: 'IPv6', icon: Server },
+  domain: { label: 'Domain', icon: Globe },
+  url: { label: 'URL', icon: Link2 },
+  md5: { label: 'MD5', icon: Fingerprint },
+  sha1: { label: 'SHA-1', icon: Fingerprint },
+  sha256: { label: 'SHA-256', icon: Fingerprint },
+}
+
+export const IP_TYPES: readonly IocType[] = ['ipv4', 'ipv6']
+
+// ---- Verdicts ---------------------------------------------------------------
+
+export interface VerdictMeta {
+  label: string
+  description: string
+  icon: LucideIcon
+  /** CSS colour, for SVG strokes and charts. */
+  color: string
+  text: string
+  border: string
+  bg: string
+  fill: string
+  glow: string
+}
+
+/** Verdict colours are only for verdict badges, gauges and score bars. */
+export const VERDICT_META: Record<Verdict, VerdictMeta> = {
+  malicious: {
+    label: 'Malicious',
+    description: 'Score 60–100. At least one source has strong evidence this is bad.',
+    icon: ShieldX,
+    color: 'var(--color-malicious)',
+    text: 'text-malicious',
+    border: 'border-malicious/45',
+    bg: 'bg-malicious/12',
+    fill: 'bg-malicious',
+    glow: 'shadow-glow-malicious',
+  },
+  suspicious: {
+    label: 'Suspicious',
+    description: 'Score 10–59. Some sources flag it. Worth a closer look.',
+    icon: ShieldAlert,
+    color: 'var(--color-suspicious)',
+    text: 'text-suspicious',
+    border: 'border-suspicious/45',
+    bg: 'bg-suspicious/12',
+    fill: 'bg-suspicious',
+    glow: 'shadow-glow-suspicious',
+  },
+  clean: {
+    label: 'Clean',
+    description: 'Score 0–9. The sources that answered see nothing bad.',
+    icon: ShieldCheck,
+    color: 'var(--color-clean)',
+    text: 'text-clean',
+    border: 'border-clean/45',
+    bg: 'bg-clean/12',
+    fill: 'bg-clean',
+    glow: 'shadow-glow-clean',
+  },
+  unknown: {
+    label: 'Unknown',
+    description: 'No source had data, so there is no score.',
+    icon: ShieldQuestion,
+    color: 'var(--color-unknown)',
+    text: 'text-unknown',
+    border: 'border-unknown/40',
+    bg: 'bg-unknown/10',
+    fill: 'bg-unknown',
+    glow: 'shadow-glow-unknown',
+  },
+}
+
+export const VERDICT_ORDER: readonly Verdict[] = ['malicious', 'suspicious', 'clean', 'unknown']
+
+// ---- Provider statuses ---------------------------------------------------------
+
+export const STATUS_META: Record<ProviderStatus, { label: string; icon: LucideIcon; answered: boolean }> = {
+  ok: { label: 'Answered', icon: CircleCheck, answered: true },
+  not_found: { label: 'No record', icon: CircleSlash, answered: true },
+  skipped: { label: 'Skipped', icon: CircleDashed, answered: false },
+  unsupported: { label: 'Not applicable', icon: Ban, answered: false },
+  error: { label: 'Error', icon: CircleX, answered: false },
+}
+
+// ---- Providers -------------------------------------------------------------------
+
+export interface ProviderMeta {
+  name: string
+  initials: string
+  covers: string
+  freeTier: string
+  signup: string
+  envVar: string
+  ipOnly: boolean
+}
+
+export const PROVIDER_META: Record<string, ProviderMeta> = {
+  virustotal: {
+    name: 'VirusTotal',
+    initials: 'VT',
+    covers: 'IPs, domains, URLs and file hashes',
+    freeTier: '4 requests a minute, 500 a day',
+    signup: 'virustotal.com → profile → API key',
+    envVar: 'VT_API_KEY',
+    ipOnly: false,
+  },
+  abuseipdb: {
+    name: 'AbuseIPDB',
+    initials: 'AB',
+    covers: 'IP addresses only',
+    freeTier: '1,000 checks a day',
+    signup: 'abuseipdb.com → Account → API',
+    envVar: 'ABUSEIPDB_API_KEY',
+    ipOnly: true,
+  },
+  otx: {
+    name: 'AlienVault OTX',
+    initials: 'OTX',
+    covers: 'IPs, domains, URLs and file hashes',
+    freeTier: 'Free with an account',
+    signup: 'otx.alienvault.com → Settings → API key',
+    envVar: 'OTX_API_KEY',
+    ipOnly: false,
+  },
+}
+
+/** The providers the backend calls today, in display order. */
+export const KNOWN_PROVIDERS = Object.keys(PROVIDER_META)
+
+/** Metadata for any provider, including ones the backend adds later. */
+export function providerMeta(provider: string): ProviderMeta {
+  return (
+    PROVIDER_META[provider] ?? {
+      name: provider.charAt(0).toUpperCase() + provider.slice(1),
+      initials: provider.slice(0, 2).toUpperCase(),
+      covers: 'See the backend for details',
+      freeTier: 'Unknown',
+      signup: 'See the provider’s website',
+      envVar: `${provider.toUpperCase()}_API_KEY`,
+      ipOnly: false,
+    }
+  )
+}
+
+/**
+ * A calm, plain explanation of a provider's result. `detail` is the raw backend
+ * reason when the headline rewrites it.
+ */
+export function describeProviderResult(result: ProviderResult): { headline: string; detail?: string } {
+  const { status, reason } = result
+  const raw = reason.trim()
+  switch (status) {
+    case 'ok':
+      return { headline: raw || 'Answered.' }
+    case 'not_found':
+      return { headline: 'This provider has no record of this indicator.' }
+    case 'skipped':
+      return raw === 'no API key set'
+        ? { headline: 'No API key configured on the server.' }
+        : { headline: 'Skipped.', detail: raw || undefined }
+    case 'unsupported':
+      return providerMeta(result.provider).ipOnly
+        ? { headline: 'This provider only supports IP addresses.' }
+        : { headline: 'This provider does not cover this kind of indicator.', detail: raw || undefined }
+    case 'error':
+      return { headline: describeError(raw), detail: raw || undefined }
+  }
+}
+
+function describeError(reason: string): string {
+  if (reason.startsWith('HTTP 429')) return 'Rate limited, try again in a minute.'
+  if (reason.startsWith('HTTP 401') || reason.startsWith('HTTP 403'))
+    return 'The provider rejected the server’s API key. Check it in the backend .env.'
+  if (/^HTTP 5\d\d/.test(reason)) return 'The provider had a server error.'
+  if (reason.endsWith('Timeout')) return 'The provider took longer than 10 seconds to answer.'
+  if (/Connect|Network/i.test(reason)) return 'The server could not connect to this provider.'
+  return 'This provider could not answer.'
+}
+
+// ---- Examples and charts ---------------------------------------------------------
+
+export const EXAMPLE_IOCS = [
+  { label: 'Tor exit IP', value: '185.220.101.1' },
+  { label: 'Domain', value: 'example.com' },
+  { label: 'EICAR hash', value: '44d88612fea8a8f36de82e1278abb02f' },
+  { label: 'Defanged URL', value: 'hxxp://example[.]com/test' },
+] as const
+
+/** Colours for charts, so every future chart matches the theme. */
+export const chartPalette = {
+  brand: ['#CCCCFF', '#A3A3D6', '#5C5C99', '#3D3D80', '#292966'],
+  verdict: {
+    malicious: '#FF5C7A',
+    suspicious: '#FFB454',
+    clean: '#4ADE9F',
+    unknown: '#A3A3D6',
+  } satisfies Record<Verdict, string>,
+  grid: 'rgba(204, 204, 255, 0.10)',
+  axis: '#7C7CB0',
+  tooltipBg: '#10102E',
+} as const
