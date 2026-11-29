@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait
+      - run: curl -fsS http://localhost:8000/health
+      - name: Lookup works with no keys (every provider skipped)
+        run: |
+          curl -fsS -X POST http://localhost:8000/api/v1/lookup \
+            -H 'Content-Type: application/json' -d '{"ioc": "185.220.101.1"}' | tee /dev/stderr \
+            | python3 -c "import json,sys; b=json.load(sys.stdin); assert b['verdict']=='unknown' and b['id']>0"
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
