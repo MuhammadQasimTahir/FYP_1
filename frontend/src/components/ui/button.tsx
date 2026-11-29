@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import { type HTMLMotionProps } from 'motion/react'
+import type { HTMLMotionProps } from 'motion/react'
 import * as m from 'motion/react-m'
 
 import { cn } from '@/lib/utils'

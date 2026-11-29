@@ -1,6 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import * as m from 'motion/react-m'
-import { type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
 import { appRoutes, type AppRoute, NAV_GROUP_LABELS, type NavGroup } from '@/app/routes'

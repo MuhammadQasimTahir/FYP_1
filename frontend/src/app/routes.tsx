@@ -12,13 +12,13 @@ import {
   ServerCog,
   Share2,
 } from 'lucide-react'
-import { type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 
 import { loadHistoryPage } from '@/features/history'
 import { loadLookupDetailPage, loadLookupPage } from '@/features/lookup'
 import { loadOverviewPage } from '@/features/overview'
 import { loadProvidersPage } from '@/features/providers'
-import { type ModuleTag } from '@/lib/domain'
+import type { ModuleTag } from '@/lib/domain'
 
 export type NavGroup = 'analyze' | 'system' | 'roadmap'
 

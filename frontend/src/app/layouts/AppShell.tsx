@@ -7,6 +7,7 @@ import { PageTransition } from '@/components/layout/PageTransition'
 import { Brand, Sidebar, SidebarNav } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { ApiStatusCard, HealthIndicator } from '@/features/health'
 
 /** The frame around every page: background, sidebar, top bar and animated content area. */
 export function AppShell() {
@@ -27,7 +28,7 @@ export function AppShell() {
         Skip to content
       </a>
       <AnimatedBackground />
-      <Sidebar />
+      <Sidebar footer={(collapsed) => <ApiStatusCard collapsed={collapsed} />} />
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetContent side="left" aria-describedby={undefined} className="p-0">
@@ -35,12 +36,18 @@ export function AppShell() {
           <div className="flex h-16 items-center px-4">
             <Brand collapsed={false} />
           </div>
-          <SidebarNav collapsed={false} onNavigate={() => setMobileNavOpen(false)} />
+          <SidebarNav
+            collapsed={false}
+            onNavigate={() => setMobileNavOpen(false)}
+            footer={<ApiStatusCard collapsed={false} />}
+          />
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
+        <Topbar>
+          <HealthIndicator />
+        </Topbar>
         <main
           id="main"
           tabIndex={-1}

@@ -1,8 +1,8 @@
 import { ChevronRight, Menu } from 'lucide-react'
-import { type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useMatches, useParams } from 'react-router'
 
-import { type RouteHandle } from '@/app/router'
+import type { RouteHandle } from '@/app/router'
 import { findRoute } from '@/app/routes'
 import { useUiStore } from '@/app/ui-store'
 

@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { GradientText } from '@/components/glass/GradientText'
 import { cn } from '@/lib/utils'
