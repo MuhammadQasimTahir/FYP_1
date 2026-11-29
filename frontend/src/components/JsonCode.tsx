@@ -12,6 +12,8 @@ export function JsonCode({ value, className }: { value: unknown; className?: str
   const nodes = useMemo(() => highlight(JSON.stringify(value, null, 2)), [value])
   return (
     <pre
+      tabIndex={0}
+      aria-label="JSON"
       className={cn(
         'overflow-auto rounded-xl border border-glass-border bg-ink-950/70 p-4 font-mono text-[12.5px] leading-relaxed text-fg-muted',
         className,

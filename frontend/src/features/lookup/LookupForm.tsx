@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, CornerDownLeft, Info, Search, TriangleAlert } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,9 +16,11 @@ const COUNTER_FROM = 1800
 const formSchema = z.object({
   ioc: z
     .string()
-    .trim()
-    .min(1, 'Enter an indicator to look up.')
-    .max(IOC_MAX_LENGTH, 'An indicator can be at most 2,048 characters.'),
+    .check(
+      z.trim(),
+      z.minLength(1, 'Enter an indicator to look up.'),
+      z.maxLength(IOC_MAX_LENGTH, 'An indicator can be at most 2,048 characters.'),
+    ),
 })
 type FormInput = z.input<typeof formSchema>
 type FormOutput = z.output<typeof formSchema>
@@ -119,14 +121,16 @@ export function LookupForm({
 
       <div className="flex min-h-5 flex-wrap items-start justify-between gap-x-4 gap-y-2 px-1">
         {invalid ? (
-          <ul id={errorId} className="space-y-1 text-sm text-fg" role="alert">
-            {messages.map((m) => (
-              <li key={m} className="flex items-start gap-2">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-brand-200" aria-hidden />
-                <span>{m}</span>
-              </li>
-            ))}
-          </ul>
+          <div id={errorId} role="alert">
+            <ul className="space-y-1 text-sm text-fg">
+              {messages.map((m) => (
+                <li key={m} className="flex items-start gap-2">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-brand-200" aria-hidden />
+                  <span>{m}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <p id={helpId} className="flex items-center gap-1.5 text-xs text-fg-muted">
             <Info className="size-3.5 shrink-0" aria-hidden />

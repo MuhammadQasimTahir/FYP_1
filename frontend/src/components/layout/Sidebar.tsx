@@ -39,13 +39,16 @@ function NavItem({
           tabIndex={0}
           role="link"
           aria-disabled="true"
-          aria-label={`${route.title}, coming soon`}
+          aria-label={collapsed ? `${route.title}, coming soon` : undefined}
           className="flex h-10 cursor-not-allowed items-center gap-3 rounded-xl px-3 text-sm text-fg-muted outline-none"
         >
           <Icon className="size-[18px] shrink-0 opacity-70" aria-hidden />
           {collapsed ? null : (
             <>
-              <span className="min-w-0 flex-1 truncate">{route.title}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {route.title}
+                <span className="sr-only">, coming soon in</span>
+              </span>
               {route.module ? (
                 <Badge size="sm" variant="outline">
                   {route.module}

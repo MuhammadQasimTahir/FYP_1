@@ -1,11 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
-import { type ReactNode, useState } from 'react'
-import { Toaster } from 'sonner'
+import { lazy, type ReactNode, Suspense, useState } from 'react'
 
 import { AuthProvider } from '@/app/auth/AuthProvider'
 import { createQueryClient } from '@/app/query-client'
 import { TooltipProvider } from '@/components/ui/tooltip'
+
+// Toasts only follow user actions, so their code loads after first paint.
+const Toaster = lazy(() => import('sonner').then((m) => ({ default: m.Toaster })))
 
 const loadMotionFeatures = () => import('@/app/motion-features').then((m) => m.default)
 
@@ -19,11 +21,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
           <MotionConfig reducedMotion="user">
             <TooltipProvider delayDuration={250}>
               {children}
-              <Toaster
-                theme="dark"
-                position="bottom-right"
-                toastOptions={{ className: '!glass !rounded-xl !text-fg !font-sans' }}
-              />
+              <Suspense fallback={null}>
+                <Toaster
+                  theme="dark"
+                  position="bottom-right"
+                  toastOptions={{ className: '!glass !rounded-xl !text-fg !font-sans' }}
+                />
+              </Suspense>
             </TooltipProvider>
           </MotionConfig>
         </LazyMotion>

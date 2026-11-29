@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod'
+import type { ZodMiniType } from 'zod/mini'
 
 import { ApiError } from './errors'
 
@@ -32,7 +32,7 @@ export interface RequestOptions<T> {
   signal?: AbortSignal
   timeoutMs?: number
   /** Every response is checked against this before it reaches the UI. */
-  schema: ZodType<T>
+  schema: ZodMiniType<T>
 }
 
 /**

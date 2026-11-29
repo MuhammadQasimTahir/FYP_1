@@ -1,5 +1,6 @@
 import { ArrowRight, HardDrive } from 'lucide-react'
-import { lazy, Suspense, useMemo } from 'react'
+import { useInView } from 'motion/react'
+import { lazy, Suspense, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { GlassCard } from '@/components/glass/GlassCard'
@@ -23,6 +24,24 @@ function LocalHistoryBadge() {
       <HardDrive aria-hidden />
       Local history
     </Badge>
+  )
+}
+
+/** Recharts is large, so the chart's code loads only once its card is near the screen. */
+function DeferredDonut({ byVerdict }: { byVerdict: Parameters<typeof VerdictDonut>[0]['byVerdict'] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const visible = useInView(ref, { once: true, margin: '200px' })
+  const placeholder = <Skeleton className="mx-auto size-[200px] rounded-full" />
+  return (
+    <div ref={ref} className="min-h-[200px]">
+      {visible ? (
+        <Suspense fallback={placeholder}>
+          <VerdictDonut byVerdict={byVerdict} />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
   )
 }
 
@@ -73,9 +92,7 @@ export default function OverviewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <GlassCard>
           <h2 className="mb-5 text-sm font-semibold tracking-wide text-fg-secondary">Verdict distribution</h2>
-          <Suspense fallback={<Skeleton className="mx-auto size-[200px] rounded-full" />}>
-            <VerdictDonut byVerdict={stats.byVerdict} />
-          </Suspense>
+          <DeferredDonut byVerdict={stats.byVerdict} />
         </GlassCard>
         <GlassCard>
           <div className="mb-3 flex items-center justify-between gap-2">

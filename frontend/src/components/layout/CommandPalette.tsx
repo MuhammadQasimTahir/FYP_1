@@ -1,6 +1,6 @@
 import { Command } from 'cmdk'
 import { ArrowRight, Clock, ScanSearch, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { appRoutes } from '@/app/routes'
@@ -14,14 +14,11 @@ import { IOC_TYPE_META } from '@/lib/domain'
 import { defang } from '@/lib/format'
 import { guessIocType } from '@/lib/ioc-hint'
 
-const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
-const SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl K'
-
 const itemClass =
   'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-fg-secondary outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60 data-[selected=true]:bg-glass-strong data-[selected=true]:text-fg'
 
 /** Ctrl+K / ⌘K: jump to a page, open a recent lookup, or analyze whatever was typed. */
-export function CommandPalette() {
+export default function CommandPalette() {
   const open = useUiStore((s) => s.commandOpen)
   const setOpen = useUiStore((s) => s.setCommandOpen)
   // Select the stable array, then slice: a selector that returns a new array re-renders forever.
@@ -29,19 +26,6 @@ export function CommandPalette() {
   const recent = entries.slice(0, 5)
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setOpen(!useUiStore.getState().commandOpen)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [setOpen])
 
   const close = () => {
     setOpen(false)
@@ -166,25 +150,5 @@ export function CommandPalette() {
         </Command>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** The top-bar button that opens the palette. */
-export function CommandTrigger() {
-  const setOpen = useUiStore((s) => s.setCommandOpen)
-  return (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      aria-label={`Search or look up (${SHORTCUT_LABEL})`}
-      aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'}
-      className="glass-flat flex h-9 items-center gap-2 rounded-full px-3 text-sm text-fg-secondary transition-colors hover:border-glass-border-hover hover:text-fg"
-    >
-      <Search className="size-4" aria-hidden />
-      <span className="hidden md:inline">Search or look up</span>
-      <kbd className="hidden rounded-md border border-glass-border px-1.5 font-mono text-[11px] text-fg-muted sm:block">
-        {SHORTCUT_LABEL}
-      </kbd>
-    </button>
   )
 }

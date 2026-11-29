@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import type { components } from './schema'
 
@@ -13,26 +13,29 @@ export const IOC_TYPES = ['ipv4', 'ipv6', 'domain', 'url', 'md5', 'sha1', 'sha25
 export const VERDICTS = ['malicious', 'suspicious', 'clean', 'unknown'] as const
 export const PROVIDER_STATUSES = ['ok', 'not_found', 'skipped', 'unsupported', 'error'] as const
 
-const score = z.number().min(0).max(100)
+const score = z.number().check(z.minimum(0), z.maximum(100))
 
 export const providerResultSchema = z.object({
   /** Open string, so a new provider on the backend shows up without a frontend change. */
-  provider: z.string().min(1),
+  provider: z.string().check(z.minLength(1)),
   status: z.enum(PROVIDER_STATUSES),
-  score: score.nullish().transform((v) => v ?? null),
-  reason: z.string().default(''),
+  score: z.pipe(
+    z.nullish(score),
+    z.transform((v) => v ?? null),
+  ),
+  reason: z._default(z.string(), ''),
   /** Free-form details. Keys differ per provider and values can be nested. */
-  data: z.record(z.string(), z.unknown()).default({}),
-  cached: z.boolean().default(false),
+  data: z._default(z.record(z.string(), z.unknown()), {}),
+  cached: z._default(z.boolean(), false),
   label: z.enum(VERDICTS),
 })
 
 export const lookupResponseSchema = z.object({
-  id: z.number().int().positive(),
+  id: z.int().check(z.positive()),
   ioc: z.string(),
   ioc_type: z.enum(IOC_TYPES),
   verdict: z.enum(VERDICTS),
-  score: score.nullable(),
+  score: z.nullable(score),
   reasons: z.array(z.string()),
   providers: z.array(providerResultSchema),
   created_at: z.iso.datetime({ offset: true }),
@@ -49,9 +52,9 @@ export const errorBodySchema = z.object({
     z.string(),
     z.array(
       z.object({
-        loc: z.array(z.union([z.string(), z.number()])).optional(),
+        loc: z.optional(z.array(z.union([z.string(), z.number()]))),
         msg: z.string(),
-        type: z.string().optional(),
+        type: z.optional(z.string()),
       }),
     ),
   ]),

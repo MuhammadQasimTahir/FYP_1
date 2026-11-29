@@ -11,9 +11,43 @@
       content="ThreatLens: enrich an indicator of compromise across threat intelligence sources and get one verdict."
     />
     <title>ThreatLens</title>
+    <style>
+      /* Boot screen: painted from the HTML alone, before any JavaScript runs. React replaces it. */
+      html {
+        background: #0a0a1f;
+      }
+      .tl-boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(60vmax 60vmax at 0% 0%, rgb(92 92 153 / 0.22), transparent 60%),
+          radial-gradient(58vmax 58vmax at 100% 100%, rgb(41 41 102 / 0.55), transparent 60%), #0a0a1f;
+      }
+      .tl-boot svg {
+        width: 48px;
+        height: 48px;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="tl-boot" role="status" aria-label="Loading ThreatLens">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="tl-boot-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5C5C99" />
+              <stop offset="1" stop-color="#292966" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#tl-boot-g)" />
+          <circle cx="29" cy="29" r="13" fill="none" stroke="#CCCCFF" stroke-width="4" />
+          <circle cx="29" cy="29" r="4.5" fill="#CCCCFF" />
+          <path d="M38.5 38.5 L49 49" stroke="#CCCCFF" stroke-width="5" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
     <noscript>ThreatLens needs JavaScript to run.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

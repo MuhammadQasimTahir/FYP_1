@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -17,14 +17,14 @@ export const HISTORY_STORAGE_KEY = 'threatlens.history.v1'
 export const SESSION_STARTED_AT = Date.now()
 
 const entrySchema = z.object({
-  id: z.number().int().positive(),
+  id: z.int().check(z.positive()),
   ioc: z.string(),
   ioc_type: z.enum(IOC_TYPES),
   verdict: z.enum(VERDICTS),
-  score: z.number().nullable(),
+  score: z.nullable(z.number()),
   created_at: z.string(),
   /** Client-measured response time, for the NFR-01 benchmark. */
-  durationMs: z.number().nonnegative(),
+  durationMs: z.number().check(z.nonnegative()),
   /** Local time the entry was saved. */
   savedAt: z.number(),
   /** Per-provider outcome, for the Providers page. */

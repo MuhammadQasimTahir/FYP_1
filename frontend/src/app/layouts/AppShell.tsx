@@ -1,20 +1,25 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useLocation } from 'react-router'
 
 import { useUiStore } from '@/app/ui-store'
 import { AnimatedBackground } from '@/components/glass/AnimatedBackground'
-import { CommandPalette, CommandTrigger } from '@/components/layout/CommandPalette'
+import { CommandTrigger } from '@/components/layout/CommandTrigger'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { Brand, Sidebar, SidebarNav } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
+import { useCommandShortcut } from '@/components/layout/use-command-shortcut'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { ApiStatusCard, HealthIndicator } from '@/features/health'
+
+const CommandPalette = lazy(() => import('@/components/layout/CommandPalette'))
 
 /** The frame around every page: background, sidebar, top bar and animated content area. */
 export function AppShell() {
   const { pathname } = useLocation()
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen)
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen)
+  const commandLoaded = useUiStore((s) => s.commandLoaded)
+  useCommandShortcut()
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -29,7 +34,11 @@ export function AppShell() {
         Skip to content
       </a>
       <AnimatedBackground />
-      <CommandPalette />
+      {commandLoaded ? (
+        <Suspense fallback={null}>
+          <CommandPalette />
+        </Suspense>
+      ) : null}
       <Sidebar footer={(collapsed) => <ApiStatusCard collapsed={collapsed} />} />
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
