@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 
 import { useUiStore } from '@/app/ui-store'
 import { AnimatedBackground } from '@/components/glass/AnimatedBackground'
+import { CommandPalette, CommandTrigger } from '@/components/layout/CommandPalette'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { Brand, Sidebar, SidebarNav } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
@@ -28,6 +29,7 @@ export function AppShell() {
         Skip to content
       </a>
       <AnimatedBackground />
+      <CommandPalette />
       <Sidebar footer={(collapsed) => <ApiStatusCard collapsed={collapsed} />} />
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
@@ -46,6 +48,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar>
+          <CommandTrigger />
           <HealthIndicator />
         </Topbar>
         <main
