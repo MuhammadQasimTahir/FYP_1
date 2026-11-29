@@ -13,8 +13,23 @@ import { IOC_TYPES, type LookupResponse, PROVIDER_STATUSES, VERDICTS } from '@/l
 export const HISTORY_LIMIT = 200
 export const HISTORY_STORAGE_KEY = 'threatlens.history.v1'
 
-/** When this browser tab loaded; "this session" counts lookups saved after it. */
-export const SESSION_STARTED_AT = Date.now()
+const SESSION_KEY = 'threatlens.sessionStartedAt'
+
+/** When this tab's session began. It survives reloads; a new tab starts a new session. */
+function sessionStart(): number {
+  const now = Date.now()
+  try {
+    const saved = Number(sessionStorage.getItem(SESSION_KEY))
+    if (saved > 0 && saved <= now) return saved
+    sessionStorage.setItem(SESSION_KEY, String(now))
+  } catch {
+    // Storage can be unavailable (private mode, blocked site data). Fall back to this page load.
+  }
+  return now
+}
+
+/** "Lookups this session" counts lookups saved after this time. */
+export const SESSION_STARTED_AT = sessionStart()
 
 const entrySchema = z.object({
   id: z.int().check(z.positive()),

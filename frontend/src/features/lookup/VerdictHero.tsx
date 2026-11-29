@@ -41,12 +41,7 @@ export function VerdictHero({ result, durationMs, actions }: VerdictHeroProps) {
               <TypeIcon aria-hidden />
               {type.label}
             </Badge>
-            <p
-              className="min-w-0 flex-1 font-mono text-base break-all text-fg sm:text-lg"
-              aria-label="Indicator"
-            >
-              {result.ioc}
-            </p>
+            <p className="min-w-0 flex-1 font-mono text-base break-all text-fg sm:text-lg">{result.ioc}</p>
             <Tooltip content="Copy indicator">
               <button
                 type="button"

@@ -30,5 +30,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    // Fonts are always separate files: the nginx CSP allows fonts from 'self' only, not data: URIs.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') || file.endsWith('.woff') ? false : undefined),
   },
 })
