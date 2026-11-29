@@ -36,5 +36,15 @@ services:
       interval: 2s
       retries: 30
 
+  # The frontend: nginx serves the built app on http://localhost:3000 and forwards
+  # /api and /health to the api service, so the browser never calls port 8000 directly.
+  web:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   pgdata:
