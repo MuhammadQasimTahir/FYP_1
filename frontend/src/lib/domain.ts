@@ -216,7 +216,7 @@ function describeError(reason: string): string {
   if (reason.startsWith('HTTP 401') || reason.startsWith('HTTP 403'))
     return 'The provider rejected the server’s API key. Check it in the backend .env.'
   if (/^HTTP 5\d\d/.test(reason)) return 'The provider had a server error.'
-  if (reason.endsWith('Timeout')) return 'The provider took longer than 10 seconds to answer.'
+  if (reason.endsWith('Timeout')) return 'The provider took too long to answer.'
   if (/Connect|Network/i.test(reason)) return 'The server could not connect to this provider.'
   return 'This provider could not answer.'
 }

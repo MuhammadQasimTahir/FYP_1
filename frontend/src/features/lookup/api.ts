@@ -1,6 +1,6 @@
 import { apiRequest, type LookupResponse, lookupResponseSchema } from '@/lib/api'
 
-/** A lookup asks three providers, each with a 10 s timeout. Give up on the client after 30 s. */
+/** The backend asks every provider at once and gives the slowest, OTX, 25 s in total. Give up on the client after 30 s. */
 export const LOOKUP_TIMEOUT_MS = 30_000
 
 export function postLookup(ioc: string, signal?: AbortSignal): Promise<LookupResponse> {

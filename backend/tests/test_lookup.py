@@ -1,4 +1,6 @@
+import asyncio
 import base64
+import time
 
 import httpx
 
@@ -131,6 +133,73 @@ def test_errors_are_not_cached(make_client, api):
 
     assert vt.call_count == 2
     assert by_provider(second)["virustotal"]["status"] == "ok"
+
+
+def test_otx_timeout_is_retried_once(make_client, api):
+    api.get(f"{VT}/ip_addresses/{IP}").respond(json=vt_body())
+    api.get(ABUSE).respond(json=abuse_body(0))
+    otx = api.get(f"{OTX}/IPv4/{IP}/general").mock(
+        side_effect=[httpx.ReadTimeout("slow"), httpx.Response(200, json=otx_body(pulses=3))]
+    )
+    client = make_client()
+
+    body = client.post("/api/v1/lookup", json={"ioc": IP}).json()
+
+    assert otx.call_count == 2
+    assert (by_provider(body)["otx"]["status"], by_provider(body)["otx"]["score"]) == ("ok", 30)
+
+
+def test_otx_gives_up_after_the_second_timeout(make_client, api):
+    api.get(f"{VT}/ip_addresses/{IP}").respond(json=vt_body(malicious=12))
+    api.get(ABUSE).respond(json=abuse_body(100))
+    otx = api.get(f"{OTX}/IPv4/{IP}/general").mock(side_effect=httpx.ReadTimeout("slow"))
+    client = make_client()
+
+    body = client.post("/api/v1/lookup", json={"ioc": IP}).json()
+
+    assert otx.call_count == 2
+    assert (by_provider(body)["otx"]["status"], by_provider(body)["otx"]["reason"]) == ("error", "ReadTimeout")
+    assert body["verdict"] == "malicious"
+
+
+def test_otx_http_error_is_not_retried(make_client, api):
+    api.get(f"{VT}/ip_addresses/{IP}").respond(json=vt_body())
+    api.get(ABUSE).respond(json=abuse_body(0))
+    otx = api.get(f"{OTX}/IPv4/{IP}/general").respond(429)
+    client = make_client()
+
+    client.post("/api/v1/lookup", json={"ioc": IP})
+
+    assert otx.call_count == 1
+
+
+def test_only_otx_gets_the_longer_timeout(make_client, api):
+    vt = api.get(f"{VT}/ip_addresses/{IP}").respond(json=vt_body())
+    abuse = api.get(ABUSE).respond(json=abuse_body(0))
+    otx = api.get(f"{OTX}/IPv4/{IP}/general").respond(json=otx_body())
+    client = make_client()
+
+    client.post("/api/v1/lookup", json={"ioc": IP})
+
+    read_limits = [route.calls.last.request.extensions["timeout"]["read"] for route in (vt, abuse, otx)]
+    assert read_limits == [10, 10, 15]
+
+
+def test_otx_total_time_is_capped(make_client, api):
+    async def never_answers(request):
+        await asyncio.sleep(30)
+
+    api.get(f"{VT}/ip_addresses/{IP}").respond(json=vt_body())
+    api.get(ABUSE).respond(json=abuse_body(0))
+    api.get(f"{OTX}/IPv4/{IP}/general").mock(side_effect=never_answers)
+    client = make_client(otx_total_seconds=0.2)
+
+    started = time.monotonic()
+    body = client.post("/api/v1/lookup", json={"ioc": IP}).json()
+
+    assert time.monotonic() - started < 5
+    assert (by_provider(body)["otx"]["status"], by_provider(body)["otx"]["reason"]) == ("error", "ReadTimeout")
+    assert by_provider(body)["virustotal"]["status"] == "ok"
 
 
 def test_rejects_bad_indicators(make_client, api):
