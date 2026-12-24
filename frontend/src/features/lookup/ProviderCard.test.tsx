@@ -65,7 +65,7 @@ describe('ProviderCard', () => {
   it('error: a timeout gets calm copy and keeps the raw reason', () => {
     renderCard(otxTimeout)
     expect(screen.getByText('Error')).toBeInTheDocument()
-    expect(screen.getByText('The provider took longer than 10 seconds to answer.')).toBeInTheDocument()
+    expect(screen.getByText('The provider took too long to answer.')).toBeInTheDocument()
     expect(screen.getByText('ReadTimeout')).toBeInTheDocument()
   })
 
