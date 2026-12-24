@@ -22,7 +22,9 @@ cp .env.example .env          # then paste your keys into .env
 docker compose up --build
 ```
 
-Look up an indicator:
+Open the app at **http://localhost:3000**. Compose starts four containers: `web` (the frontend), `api`, `db` and `redis`.
+
+Or call the API directly:
 
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/lookup \
@@ -40,6 +42,50 @@ Interactive API docs: http://localhost:8000/docs
 | AlienVault OTX | IPs, domains, URLs, hashes | free with an account | otx.alienvault.com → sign up → Settings → API key |
 
 Keys live in `.env`, which git ignores. Never commit them.
+
+## Frontend
+
+A React app in `frontend/`: the IOC Analyzer, a shareable page per lookup, an Overview, local History and a Providers page. In Docker, nginx serves it on port 3000 and forwards `/api` and `/health` to the `api` container, so the browser only talks to one origin and the backend needs no CORS setup. API keys stay in the backend `.env`; the frontend never sees them.
+
+Run it for development, with hot reload:
+
+```bash
+docker compose up -d api      # backend on :8000
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173, forwards /api to :8000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Typecheck and build to `dist/` |
+| `npm run lint`, `npm run format` | ESLint and Prettier |
+| `npm test` | Unit and component tests (Vitest, Testing Library, MSW) |
+| `npm run e2e` | Playwright smoke test against the built app (run `npm run build` first) |
+| `npm run gen:api` | Regenerate API types from the running backend's `/openapi.json` |
+
+Stack: Vite, React 19, TypeScript (strict), Tailwind CSS v4, Radix primitives, Motion, React Router, TanStack Query, Zustand, React Hook Form, Zod, Recharts, cmdk, sonner.
+
+```
+frontend/
+  src/app/              router, providers, route registry (routes.tsx), app shell
+  src/styles/theme.css  design tokens: colours, glass, gradients, animations
+  src/components/       ui/ (buttons, dialogs…), glass/ (GlassCard, ScoreGauge, VerdictBadge…), layout/
+  src/features/         one folder per feature: lookup, history, overview, providers, health, graph, mitre
+  src/lib/              api/ (typed client, Zod schemas, generated types), domain.ts, format.ts, ioc-hint.ts
+  test/                 MSW mock API, fixtures, test setup
+  e2e/                  Playwright smoke test
+  nginx.conf            static files, /api proxy, caching, security headers
+```
+
+**Theme.** All colours live in `src/styles/theme.css`. Three brand colours (`#CCCCFF`, `#5C5C99`, `#292966`) plus tints, and four verdict colours used only for verdict badges, gauges and score bars. Tailwind's default palette is switched off, so nothing outside these can be used by accident. Labels, icons and copy for verdicts, statuses and providers live in `src/lib/domain.ts`.
+
+**Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (Bulk Import, OSINT Feed, Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
+
+**Add an endpoint.** Put the call in `src/features/<name>/api.ts` using `apiRequest()` with a Zod schema, then run `npm run gen:api` so the generated types match the backend.
+
+History is kept in the browser (up to 200 lookups) because the backend has no list endpoint yet; the app labels it "Local history".
 
 ## What a response looks like
 
@@ -92,12 +138,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest -q
 ```
 
-The tests mock all three APIs, so they need no keys and no network. CI (`.github/workflows/ci.yml`) runs them on every push and also starts the full Compose stack.
+The tests mock all three APIs, so they need no keys and no network. CI (`.github/workflows/ci.yml`) runs the backend tests, starts the full Compose stack, and runs the frontend's lint, typecheck, tests, build, Playwright smoke test and image build on every push.
 
 ## Layout
 
 ```
-docker-compose.yml        api + Postgres 16 + Redis 7
+docker-compose.yml        web (nginx) + api + Postgres 16 + Redis 7
+frontend/                 React app (see Frontend above)
 backend/app/main.py       FastAPI app and routes
 backend/app/ioc.py        type detection and refanging (IPv4/6, domain, URL, MD5/SHA1/SHA256)
 backend/app/providers/    one file per API
@@ -113,4 +160,4 @@ backend/tests/            pytest suite
 - M2: the other four enrichment APIs (Shodan, WHOIS, URLScan.io, ipinfo.io), backoff and key rotation
 - Benchmark NFR-01: 10 indicators enriched in under 20 seconds
 - Auth and the 6 RBAC roles
-- Dashboard v0: a React lookup page on top of this API
+- A list endpoint for lookups, so History can come from the server instead of the browser

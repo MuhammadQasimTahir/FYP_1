@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// CI installs Playwright's own Chromium. Elsewhere, point PLAYWRIGHT_CHROMIUM_PATH at
+// an existing Chromium to skip the download.
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH ?? undefined
+const PORT = 4173
+
+/** Smoke test against the production build (`npm run build` first), with the API mocked in the browser. */
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'off',
+    launchOptions: executablePath ? { executablePath } : {},
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: `npm run preview -- --port ${PORT} --strictPort --host 127.0.0.1`,
+    url: `http://127.0.0.1:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+})
