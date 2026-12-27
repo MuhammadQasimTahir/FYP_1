@@ -4,7 +4,6 @@ import { lazy, Suspense, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { GlassCard } from '@/components/glass/GlassCard'
-import { GradientText } from '@/components/glass/GradientText'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -52,16 +51,13 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <GlassCard glow padding="lg" className="overflow-hidden">
+      <GlassCard padding="lg" className="overflow-hidden">
         <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
           <div>
-            <Badge variant="brand">AI-powered threat intelligence</Badge>
-            <GradientText
-              as="h1"
-              className="mt-4 block text-3xl leading-tight font-semibold tracking-tight sm:text-4xl"
-            >
+            <Badge>AI-powered threat intelligence</Badge>
+            <h1 className="mt-4 block text-3xl leading-tight font-semibold tracking-tight sm:text-4xl text-heading">
               From a suspicious indicator to a verdict in seconds.
-            </GradientText>
+            </h1>
             <p className="mt-3 max-w-xl text-fg-secondary">
               ThreatLens asks VirusTotal, AbuseIPDB and AlienVault OTX at once and turns their answers into
               one explainable verdict.

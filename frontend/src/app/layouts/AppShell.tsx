@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react'
 import { useLocation } from 'react-router'
 
 import { useUiStore } from '@/app/ui-store'
-import { AnimatedBackground } from '@/components/glass/AnimatedBackground'
 import { CommandTrigger } from '@/components/layout/CommandTrigger'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { Brand, Sidebar, SidebarNav } from '@/components/layout/Sidebar'
@@ -13,7 +12,7 @@ import { ApiStatusCard, HealthIndicator } from '@/features/health'
 
 const CommandPalette = lazy(() => import('@/components/layout/CommandPalette'))
 
-/** The frame around every page: background, sidebar, top bar and animated content area. */
+/** The frame around every page: sidebar, top bar and animated content area. */
 export function AppShell() {
   const { pathname } = useLocation()
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen)
@@ -33,7 +32,6 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <AnimatedBackground />
       {commandLoaded ? (
         <Suspense fallback={null}>
           <CommandPalette />

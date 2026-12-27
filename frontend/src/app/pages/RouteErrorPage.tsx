@@ -1,7 +1,6 @@
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { isRouteErrorResponse, useRouteError } from 'react-router'
 
-import { AnimatedBackground } from '@/components/glass/AnimatedBackground'
 import { GlassCard } from '@/components/glass/GlassCard'
 import { Button } from '@/components/ui/button'
 
@@ -18,8 +17,7 @@ export function RouteErrorPage() {
 
   return (
     <div className="grid min-h-dvh place-items-center p-4">
-      <AnimatedBackground />
-      <GlassCard glow padding="lg" className="w-full max-w-lg text-center">
+      <GlassCard padding="lg" className="w-full max-w-lg text-center">
         <div className="relative">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-glass-border bg-glass">
             <TriangleAlert className="size-6 text-brand-200" aria-hidden />

@@ -68,6 +68,8 @@ Realities the UI must handle gracefully:
 
 ## 5. Design system
 
+> **Superseded:** the app now uses the colours of the Deliverable 4 prototype. The current palette is in `frontend/src/styles/theme.css`; the colours below are the original brief.
+
 The product identity is a dark, three-colour, glassy, gradient cybersecurity look. The three brand colours are fixed. Everything else must be a tint, shade or alpha of them, plus the small semantic set below.
 
 **Brand colours**

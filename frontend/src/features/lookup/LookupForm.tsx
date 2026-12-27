@@ -193,7 +193,7 @@ function TypeChip({ hint, hasValue }: { hint: ReturnType<typeof guessIocType>; h
     )
   }
   return (
-    <Badge variant="brand" title="A guess from the format. The API decides.">
+    <Badge variant="info" title="A guess from the format. The API decides.">
       <Icon aria-hidden />
       <span className="sr-only">Looks like </span>
       {meta.label}

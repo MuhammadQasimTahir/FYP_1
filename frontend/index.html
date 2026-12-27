@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0A0A1F" />
+    <meta name="theme-color" content="#0B1622" />
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
@@ -14,16 +14,14 @@
     <style>
       /* Boot screen: painted from the HTML alone, before any JavaScript runs. React replaces it. */
       html {
-        background: #0a0a1f;
+        background: #0b1622;
       }
       .tl-boot {
         position: fixed;
         inset: 0;
         display: grid;
         place-items: center;
-        background:
-          radial-gradient(60vmax 60vmax at 0% 0%, rgb(92 92 153 / 0.22), transparent 60%),
-          radial-gradient(58vmax 58vmax at 100% 100%, rgb(41 41 102 / 0.55), transparent 60%), #0a0a1f;
+        background: #0b1622;
       }
       .tl-boot svg {
         width: 48px;
@@ -37,14 +35,14 @@
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <defs>
             <linearGradient id="tl-boot-g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#5C5C99" />
-              <stop offset="1" stop-color="#292966" />
+              <stop offset="0" stop-color="#182A40" />
+              <stop offset="1" stop-color="#0D1B2A" />
             </linearGradient>
           </defs>
           <rect width="64" height="64" rx="16" fill="url(#tl-boot-g)" />
-          <circle cx="29" cy="29" r="13" fill="none" stroke="#CCCCFF" stroke-width="4" />
-          <circle cx="29" cy="29" r="4.5" fill="#CCCCFF" />
-          <path d="M38.5 38.5 L49 49" stroke="#CCCCFF" stroke-width="5" stroke-linecap="round" />
+          <circle cx="29" cy="29" r="13" fill="none" stroke="#00D9A3" stroke-width="4" />
+          <circle cx="29" cy="29" r="4.5" fill="#00D9A3" />
+          <path d="M38.5 38.5 L49 49" stroke="#00D9A3" stroke-width="5" stroke-linecap="round" />
         </svg>
       </div>
     </div>

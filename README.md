@@ -70,7 +70,7 @@ Stack: Vite, React 19, TypeScript (strict), Tailwind CSS v4, Radix primitives, M
 ```
 frontend/
   src/app/              router, providers, route registry (routes.tsx), app shell
-  src/styles/theme.css  design tokens: colours, glass, gradients, animations
+  src/styles/theme.css  design tokens: colours, surfaces, animations
   src/components/       ui/ (buttons, dialogs…), glass/ (GlassCard, ScoreGauge, VerdictBadge…), layout/
   src/features/         one folder per feature: lookup, history, overview, providers, health, graph, mitre
   src/lib/              api/ (typed client, Zod schemas, generated types), domain.ts, format.ts, ioc-hint.ts
@@ -79,7 +79,7 @@ frontend/
   nginx.conf            static files, /api proxy, caching, security headers
 ```
 
-**Theme.** All colours live in `src/styles/theme.css`. Three brand colours (`#CCCCFF`, `#5C5C99`, `#292966`) plus tints, and four verdict colours used only for verdict badges, gauges and score bars. Tailwind's default palette is switched off, so nothing outside these can be used by accident. Labels, icons and copy for verdicts, statuses and providers live in `src/lib/domain.ts`.
+**Theme.** All colours live in `src/styles/theme.css`. They match the Deliverable 4 prototype: navy surfaces (`#0B1622`, `#0D1B2A`, `#132235`), a teal accent (`#00D9A3`), blue for indicator types, and verdict colours used only for verdict badges, gauges, score bars and status dots. Tailwind's default palette is switched off, so nothing outside these can be used by accident. Labels, icons and copy for verdicts, statuses and providers live in `src/lib/domain.ts`.
 
 **Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (Bulk Import, OSINT Feed, Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
 

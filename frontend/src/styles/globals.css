@@ -10,7 +10,6 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  /* The colour sits on <html> only, so the fixed animated background can show through <body>. */
   body {
     min-height: 100dvh;
     color: var(--color-fg);
@@ -21,20 +20,20 @@
   }
 
   ::selection {
-    background-color: rgb(92 92 153 / 0.6);
+    background-color: rgb(0 168 124 / 0.6);
     color: var(--color-white);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-200);
+    outline: 2px solid var(--color-brand-300);
     outline-offset: 2px;
     border-radius: 6px;
   }
 
-  /* Custom scrollbars in brand tones. */
+  /* Custom scrollbars in border tones. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(92 92 153 / 0.6) transparent;
+    scrollbar-color: #2b415c transparent;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -44,13 +43,13 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background-color: rgb(92 92 153 / 0.55);
+    background-color: #2b415c;
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(163 163 214 / 0.6);
+    background-color: #7d8b9b;
   }
 
   button,
@@ -60,9 +59,4 @@
   button:disabled {
     cursor: not-allowed;
   }
-}
-
-/* The animated background stops while the tab is hidden. */
-html[data-tab-hidden] .bg-animated {
-  animation-play-state: paused;
 }

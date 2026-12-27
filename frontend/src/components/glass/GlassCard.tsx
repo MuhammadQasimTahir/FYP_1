@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils'
 const glassCard = cva('relative rounded-2xl', {
   variants: {
     variant: {
-      /** Top-level panel with backdrop blur. */
+      /** Top-level panel. */
       default: 'glass',
-      /** Nested panel: same look, no extra blur layer. */
+      /** Panel nested inside another card. */
       flat: 'glass-flat',
     },
     interactive: {
@@ -26,25 +26,12 @@ const glassCard = cva('relative rounded-2xl', {
 })
 
 export interface GlassCardProps extends HTMLAttributes<HTMLDivElement>, VariantProps<typeof glassCard> {
-  /** Adds the soft radial highlight at the top-left of the card. */
-  glow?: boolean
   ref?: Ref<HTMLDivElement>
 }
 
-export function GlassCard({
-  className,
-  variant,
-  interactive,
-  padding,
-  glow,
-  children,
-  ...props
-}: GlassCardProps) {
+export function GlassCard({ className, variant, interactive, padding, children, ...props }: GlassCardProps) {
   return (
     <div className={cn(glassCard({ variant, interactive, padding }), className)} {...props}>
-      {glow ? (
-        <div aria-hidden className="bg-glow pointer-events-none absolute inset-0 rounded-[inherit]" />
-      ) : null}
       {children}
     </div>
   )

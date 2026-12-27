@@ -9,7 +9,7 @@ export const badgeVariants = cva(
     variants: {
       variant: {
         neutral: 'border-glass-border bg-glass text-fg-secondary',
-        brand: 'border-brand-500/60 bg-brand-700/40 text-fg',
+        info: 'border-transparent bg-info/15 text-info',
         outline: 'border-glass-border text-fg-secondary',
         mono: 'border-glass-border bg-glass font-mono text-fg-secondary',
       },
