@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,14 @@ class Settings(BaseSettings):
     urlscan_api_key: str = ""
     ipinfo_token: str = ""
     # Shodan (InternetDB) and WHOIS (RDAP) need no key.
+
+    # One free key for the OSINT sources ThreatFox, URLhaus and MalwareBazaar.
+    abusech_auth_key: str = ""
+    # False stops the timer. The "Collect now" button still works.
+    osint_schedule: bool = True
+    # MalwareBazaar lists its last 60 minutes, so a longer interval can miss files.
+    # abuse.ch asks not to fetch its lists more often than every 5 minutes.
+    osint_interval_minutes: int = Field(30, ge=5)
 
     # Repeat lookups are served from Redis for this long (NFR-12: stay inside free-tier limits).
     cache_ttl_seconds: int = 6 * 60 * 60

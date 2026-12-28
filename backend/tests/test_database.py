@@ -30,6 +30,7 @@ from app.db import Base
 from app.ioc import MAX_IOC_BYTES, parse_ioc
 from app.main import create_app
 from tests.conftest import wait_for_batch
+from tests.test_osint import collect, mock_sources
 
 SERVER = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not SERVER, reason="TEST_DATABASE_URL is not set")
@@ -82,8 +83,8 @@ def test_migrations_build_exactly_the_tables_in_models(db):
     command.upgrade(ALEMBIC, "head")
 
     assert tables(db) == set(Base.metadata.tables)
-    # lookups, batch_indicators, and the 26 in Deliverable 4 without its 3 user and role tables
-    assert len(tables(db)) == 25
+    # lookups, batch_indicators, collection_runs, and the 26 in Deliverable 4 without its 3 user and role tables
+    assert len(tables(db)) == 26
     assert on_database(db, lambda c: compare_metadata(MigrationContext.configure(c), Base.metadata)) == []
 
     # compare_metadata does not look at check rules or enum values, so compare those here.
@@ -157,6 +158,28 @@ def test_an_import_on_postgresql(db, api):
     assert (count("lookups"), count("assessments")) == (7, 7)
 
 
+def test_collecting_on_postgresql(db, api):
+    """The same steps as in test_osint.py, which runs on SQLite."""
+    command.upgrade(ALEMBIC, "head")
+    mock_sources(api)
+    settings = Settings(_env_file=None, database_url=db, abusech_auth_key="key", osint_schedule=False)
+
+    with TestClient(create_app(settings, redis=fakeredis.FakeAsyncRedis(decode_responses=True))) as client:
+        assert [s["last_run"]["added"] for s in collect(client)] == [2, 2, 2]
+        first = client.get("/api/v1/osint/items?limit=4").json()
+        rest = client.get("/api/v1/osint/items", params={"limit": 4, "after": first["next"]}).json()
+        assert len({i["item_id"] for i in first["items"] + rest["items"]}) == 6
+        assert rest["next"] is None
+        assert len(client.get("/api/v1/osint/items?entity_type=cve").json()["items"]) == 1
+
+    def again(conn):
+        conn.execute(text("UPDATE osint_sources SET last_run_at = now() - interval '1 hour'"))
+
+    on_database(db, again)
+    with TestClient(create_app(settings, redis=fakeredis.FakeAsyncRedis(decode_responses=True))) as client:
+        assert [(s["last_run"]["added"], s["last_run"]["duplicates"]) for s in collect(client)] == [(0, 2)] * 3
+
+
 def indicator(value="185.220.101.1", ioc_type=m.IndicatorType.IPV4, **extra):
     fields = {"ioc_id": uuid4(), "origin": m.IndicatorOrigin.ANALYST, "first_seen": NOW, "last_seen": NOW}
     return m.Indicator(value=value, ioc_type=ioc_type, **(fields | extra))
@@ -177,6 +200,9 @@ def one_row_per_table():
         interval_minutes=60,
     )
     item = m.OsintItem(item_id=uuid4(), source_id=1, title="A", url="https://www.cisa.gov/a", content_hash="a" * 64)
+    run = m.CollectionRun(
+        source_id=1, started_at=NOW, finished_at=NOW, health=m.SourceHealth.HEALTHY, received=2, added=1, unreadable=0
+    )
     entity = m.Entity(entity_id=uuid4(), entity_type=m.EntityType.CVE, canonical_name="CVE-2026-12345")
     technique = m.AttackTechnique(technique_id="T1566.002", name="Spearphishing Link", tactic_ids=["TA0001"])
     cluster = m.Cluster(cluster_id=uuid4(), label="C-07", size=2)
@@ -210,7 +236,7 @@ def one_row_per_table():
     case = m.Case(case_id=uuid4(), case_ref="CS-1041", title="x")
     return [
         [batch, source, entity, technique, cluster, asset, case],
-        [ip, url, item, report],
+        [ip, url, item, run, report],
         [
             result,
             rule,

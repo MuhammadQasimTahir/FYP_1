@@ -29,9 +29,10 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db import Base
 
@@ -212,6 +213,7 @@ def _enum(cls: type[StrEnum], name: str) -> Enum:
 
 
 risk_level_enum = _enum(RiskLevel, "risk_level")
+source_health_enum = _enum(SourceHealth, "source_health")
 case_status_enum = _enum(CaseStatus, "case_status")
 
 
@@ -369,29 +371,61 @@ class OsintSource(Base):
     kind: Mapped[SourceKind] = mapped_column(_enum(SourceKind, "source_kind"))
     endpoint: Mapped[str] = mapped_column(String(2048))
     interval_minutes: Mapped[int]
-    health: Mapped[SourceHealth] = mapped_column(_enum(SourceHealth, "source_health"), default=SourceHealth.HEALTHY)
+    health: Mapped[SourceHealth] = mapped_column(source_health_enum, default=SourceHealth.HEALTHY)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CollectionRun(Base):
+    """One time that we asked one source for new items.
+
+    Not in Table 12, which has no place for the number of duplicates in each cycle (US-22).
+    """
+
+    __tablename__ = "collection_runs"
+    __table_args__ = (
+        Index("ix_collection_runs_source_id_started_at", "source_id", "started_at"),
+        CheckConstraint("added >= 0 AND received >= added AND unreadable >= 0", name="counts_add_up"),
+        CheckConstraint("finished_at >= started_at", name="run_order"),
+    )
+
+    run_id: Mapped[UUID] = uuid_pk()
+    source_id: Mapped[int] = mapped_column(ForeignKey("osint_sources.source_id"))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    health: Mapped[SourceHealth] = mapped_column(source_health_enum)
+    # received - added is the number of duplicates.
+    received: Mapped[int]
+    added: Mapped[int]
+    unreadable: Mapped[int]
+    detail: Mapped[str | None] = mapped_column(Text)
+
+
 class OsintItem(Base):
-    """One article, post or feed entry. The same text is stored only once."""
+    """One article, post or feed entry. The same text or address is stored only once."""
 
     __tablename__ = "osint_items"
     __table_args__ = (
         CheckConstraint("url LIKE 'http://%' OR url LIKE 'https://%'", name="url_http"),
+        pg_check("octet_length(url) <= 2048", "url_fits_index"),
         pg_check("content_hash ~ '^[0-9a-f]{64}$'", "content_hash_sha256"),
     )
 
     item_id: Mapped[UUID] = uuid_pk()
     source_id: Mapped[int] = mapped_column(ForeignKey("osint_sources.source_id"), index=True)
     title: Mapped[str] = mapped_column(String(500))
-    url: Mapped[str] = mapped_column(String(2048))
+    url: Mapped[str] = mapped_column(String(2048), unique=True)
     # Emptied after 90 days (Table 16).
     body: Mapped[str | None] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
     # Empty when the source gives no date.
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+    # When it was published, or collected if the source gives no date. The feed is sorted by this.
+    shown_at = column_property(func.coalesce(published_at, collected_at), deferred=True)
+
+
+Index("ix_osint_items_shown_at", OsintItem.shown_at.expression, OsintItem.item_id)
 
 
 class Entity(Base):

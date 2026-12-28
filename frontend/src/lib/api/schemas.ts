@@ -21,6 +21,8 @@ export const PROVIDER_STATUSES = [
 ] as const
 export const IMPORT_METHODS = ['csv', 'text', 'stix'] as const
 export const BATCH_STATES = ['running', 'done', 'stopped'] as const
+export const SOURCE_STATES = ['no_key', 'waiting', 'healthy', 'rate_limited', 'failing'] as const
+export const ENTITY_TYPES = ['threat_actor', 'malware', 'cve', 'indicator'] as const
 
 const score = z.number().check(z.minimum(0), z.maximum(100))
 
@@ -98,6 +100,58 @@ export const batchDetailSchema = z.extend(batchSummarySchema, {
   ),
 })
 
+const time = z.iso.datetime({ offset: true })
+
+export const osintSourceSchema = z.object({
+  source_id: z.int(),
+  name: z.string(),
+  state: z.enum(SOURCE_STATES),
+  running: z.boolean(),
+  /** The name of its key in the backend .env, or null when it needs none. */
+  key_name: z.nullable(z.string()),
+  interval_minutes: count,
+  next_run_at: z.nullable(time),
+  item_count: count,
+  last_run: z.nullable(
+    z.object({
+      started_at: time,
+      seconds: z.number(),
+      received: count,
+      added: count,
+      duplicates: count,
+      unreadable: count,
+      /** Why it failed. */
+      detail: z.nullable(z.string()),
+    }),
+  ),
+})
+
+export const osintSourceListSchema = z.array(osintSourceSchema)
+
+export const osintPageSchema = z.object({
+  items: z.array(
+    z.object({
+      item_id: z.uuid(),
+      source: z.string(),
+      title: z.string(),
+      url: z.string(),
+      body: z.nullable(z.string()),
+      published_at: z.nullable(time),
+      collected_at: time,
+      entities: z.array(
+        z.object({
+          type: z.enum(ENTITY_TYPES),
+          name: z.string(),
+          ioc_type: z.nullable(z.enum(IOC_TYPES)),
+          confidence: z.number(),
+        }),
+      ),
+    }),
+  ),
+  /** Send it as `after` to get the next page. Null on the last page. */
+  next: z.nullable(z.string()),
+})
+
 export const healthSchema = z.object({ status: z.string() })
 
 /**
@@ -128,6 +182,11 @@ export type PreviewRow = ImportPreview['rows'][number]
 export type BatchSummary = z.infer<typeof batchSummarySchema>
 export type BatchDetail = z.infer<typeof batchDetailSchema>
 export type BatchRow = BatchDetail['rows'][number]
+export type OsintSource = z.infer<typeof osintSourceSchema>
+export type OsintPageData = z.infer<typeof osintPageSchema>
+export type OsintItem = OsintPageData['items'][number]
+export type OsintEntity = OsintItem['entities'][number]
+export type EntityType = (typeof ENTITY_TYPES)[number]
 export type Health = z.infer<typeof healthSchema>
 
 // Compile-time checks: these fail to type-check if the backend contract changes.
@@ -148,4 +207,10 @@ export type SchemasMatchOpenApi = [
   Assert<Equals<keyof PreviewRow, keyof Api['PreviewRow']>>,
   Assert<Equals<keyof BatchDetail, keyof Api['BatchDetail']>>,
   Assert<Equals<keyof BatchRow, keyof Api['BatchRow']>>,
+  Assert<Equals<OsintSource['state'], Api['OsintSourceStatus']['state']>>,
+  Assert<Equals<keyof OsintSource, keyof Api['OsintSourceStatus']>>,
+  Assert<Equals<keyof NonNullable<OsintSource['last_run']>, keyof Api['RunSummary']>>,
+  Assert<Equals<keyof OsintItem, keyof Api['OsintItemOut']>>,
+  Assert<Equals<EntityType, Api['OsintEntity']['type']>>,
+  Assert<Equals<keyof OsintEntity, keyof Api['OsintEntity']>>,
 ]

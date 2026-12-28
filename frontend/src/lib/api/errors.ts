@@ -110,6 +110,14 @@ export function normalizeError(error: unknown): FriendlyError {
       retryable: false,
     }
   }
+  if (status === 409) {
+    return {
+      ...base,
+      title: 'Not possible right now',
+      message: details[0] ? `${capitalise(details[0])}.` : 'The API could not do that right now.',
+      retryable: false,
+    }
+  }
   if (status === 404) {
     return {
       ...base,

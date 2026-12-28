@@ -2,7 +2,7 @@
 
 AI-Powered Threat Intelligence Platform. Final year project, Beaconhouse National University, 2026–27.
 
-This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, seven threat intelligence services are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline. Many indicators at once can come from a CSV file, a text or a STIX 2.1 file (see [Bulk import](#bulk-import)).
+This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, seven threat intelligence services are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline. Many indicators at once can come from a CSV file, a text or a STIX 2.1 file (see [Bulk import](#bulk-import)). Threat reports are also collected from open sources on a schedule (see [OSINT collection](#osint-collection)).
 
 ```
 POST /api/v1/lookup {"ioc": "185.220.101[.]1"}
@@ -45,6 +45,8 @@ Interactive API docs: http://localhost:8000/docs
 | Shodan | IPs only | InternetDB: free for non-commercial use, updated weekly | no key needed |
 | WHOIS | domains, IPs | rdap.org: 10 requests in 10 seconds | no key needed |
 
+The OSINT sources need one more free key, `ABUSECH_AUTH_KEY` (see [OSINT collection](#osint-collection)).
+
 Keys live in `.env`, which git ignores. Never commit them. The names are in `.env.example`.
 
 Limits and terms were last checked on 28 December 2026.
@@ -83,7 +85,7 @@ frontend/
   src/app/              router, providers, route registry (routes.tsx), app shell
   src/styles/theme.css  design tokens: colours, surfaces, animations
   src/components/       ui/ (buttons, dialogs…), glass/ (GlassCard, ScoreGauge, VerdictBadge…), layout/
-  src/features/         one folder per feature: lookup, history, overview, providers, health, graph, mitre
+  src/features/         one folder per feature: lookup, import, osint, history, overview, providers, health, graph, mitre
   src/lib/              api/ (typed client, Zod schemas, generated types), domain.ts, format.ts, ioc-hint.ts
   test/                 MSW mock API, fixtures, test setup
   e2e/                  Playwright smoke test
@@ -92,7 +94,7 @@ frontend/
 
 **Theme.** All colours live in `src/styles/theme.css`. They match the Deliverable 4 prototype: navy surfaces (`#0B1622`, `#0D1B2A`, `#132235`), a teal accent (`#00D9A3`), blue for indicator types, and verdict colours used only for verdict badges, gauges, score bars and status dots. Tailwind's default palette is switched off, so nothing outside these can be used by accident. Labels, icons and copy for verdicts, statuses and providers live in `src/lib/domain.ts`.
 
-**Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (OSINT Feed, Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
+**Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
 
 **Add an endpoint.** Put the call in `src/features/<name>/api.ts` using `apiRequest()` with a Zod schema, then run `npm run gen:api` so the generated types match the backend.
 
@@ -157,6 +159,39 @@ The lookups run in the background, 3 indicators at a time (`IMPORT_CONCURRENCY`)
 | `GET /api/v1/batches` | The 10 newest imports |
 | `POST /api/v1/batches/{batch_id}/enrich` | Continues an import that stopped |
 
+## OSINT collection
+
+Open **OSINT Feed** in the app. The API asks each source for new entries every 30 minutes (`OSINT_INTERVAL_MINUTES`, at least 5) while it is running, and once when it starts if the last time was longer ago. **Collect now** does not wait for the timer, but asks a source at most every 5 minutes. `OSINT_SCHEDULE=false` stops the timer.
+
+Three of the ten sources in Deliverable 4 (Table 15) are built. All three belong to abuse.ch and share **one free key**: sign in at [auth.abuse.ch](https://auth.abuse.ch), create an Auth-Key and put it in `.env` as `ABUSECH_AUTH_KEY`. Without it, nothing is collected and the rest of the app works as before.
+
+| Source | What is collected | How much each time |
+|---|---|---|
+| ThreatFox | indicators, with the malware family and a confidence | the last day; up to 7 days if the app was off |
+| URLhaus | addresses that spread malware | the newest 1,000, at most 3 days old |
+| MalwareBazaar | hashes and details of malware files, never the files | the last 60 minutes or the newest 100, whichever is more |
+
+What happens in one run (`app/osint/`):
+
+1. The three sources are asked at the same time, each for at most 60 seconds, so a cycle stays under 2 minutes (NFR-03). One that fails is shown as failing and asked again in the next cycle; the others continue.
+2. Control characters and broken letters are removed. An entry without the expected fields is left out and counted as unreadable.
+3. An entry whose text or address is already stored is a duplicate and is not stored again (FR-10). The page shows how many there were.
+4. New entries go to `osint_items`, their indicators to `indicators` with origin `osint`, and malware names, CVEs and indicators to `entities`. The result of the run goes to `collection_runs`.
+
+The names come from the sources' own fields. Finding names inside free text needs the entity model (Module 4), which is not built yet. URLhaus mixes malware names with file types in its tags, so those stay in the text only. Collected indicators are not looked up in the seven services by themselves, because that would use up the free limits; press **Enrich** on an item.
+
+**Terms** (checked 28 December 2026): abuse.ch is free for non-commercial use. Its [terms of use](https://abuse.ch/terms-of-use/), section 7.3, do not allow its data to be used to train an AI model without written consent from Spamhaus. Get that consent before using these entries as training data.
+
+**Add a source.** Write a class in a new file in `app/osint/` with its number from Table 15, name, address and key, a `_rows()` that downloads the list and an `_entry()` that turns one row into an `Entry`. Then add it to `COLLECTORS` in `app/osint/__init__.py`. The timer, storage, duplicates, health and the page need no change.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/v1/osint/sources` | Each source with its health, last run and next run |
+| `POST /api/v1/osint/collect` | Collects now |
+| `GET /api/v1/osint/items` | The collected items, newest first. Filters: `source_id`, `entity_type`. Send `next` back as `after` for the next page |
+
+Not built yet: emptying the text of items after 90 days (Deliverable 4, Table 16), and Celery. Deliverable 4 names Celery as the timer; for now a timer inside the API does the same job without two more containers.
+
 ## How the verdict is decided
 
 These are placeholder rules until Module 4's severity scorer replaces them. They are deliberately simple so they can be explained.
@@ -184,11 +219,11 @@ The tables come from Deliverable 4, Section 5.3. They are written in `backend/ap
 | Group | Tables |
 |---|---|
 | Lookups (built in Month 1) | `lookups` |
-| Threat intelligence | `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results`, `assessments`, `osint_sources`, `osint_items`, `entities`, `item_entities`, `attack_techniques`, `technique_mappings`, `indicator_links`, `clusters`, `cluster_members` |
+| Threat intelligence | `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results`, `assessments`, `osint_sources`, `collection_runs`, `osint_items`, `entities`, `item_entities`, `attack_techniques`, `technique_mappings`, `indicator_links`, `clusters`, `cluster_members` |
 | Generated outputs | `reports`, `report_evidence`, `hunting_leads`, `detection_rules`, `rule_validations` |
 | Monitoring and cases | `watched_assets`, `asset_alerts`, `cases`, `case_items`, `case_events` |
 
-**Six tables are filled today**, by single lookups and by imports: `lookups` (the full answer the app shows), `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results` and `assessments`. The others are empty until the features that use them are built. Lookups made before this change are only in `lookups`. Until Module 4 is built, every assessment has the category `unclassified` and `model_version` is `placeholder-rules-1`.
+**Eleven tables are filled today.** Single lookups and imports fill six: `lookups` (the full answer the app shows), `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results` and `assessments`. OSINT collection fills `osint_sources`, `collection_runs`, `osint_items`, `entities` and `item_entities`, and adds to `indicators`. The others are empty until the features that use them are built. Lookups made before this change are only in `lookups`. Until Module 4 is built, every assessment has the category `unclassified` and `model_version` is `placeholder-rules-1`.
 
 **Users and roles are not here yet**, because the roles are not confirmed. Columns that will point to a user, such as `cases.owner_id`, already exist but stay empty.
 
@@ -199,6 +234,8 @@ The tables come from Deliverable 4, Section 5.3. They are written in `backend/ap
 | Where | Change | Why |
 |---|---|---|
 | `batch_indicators` | new table: which indicators each submission contains | an indicator is stored once but can be in many submissions |
+| `collection_runs` | new table: the result of each run of each source | the number of duplicates in each cycle had no place (US-22) |
+| `osint_items.url` | must be unique | an item with the same address is a duplicate (US-22) |
 | `indicators.ioc_type` | also `ipv6` and `sha1` | the lookup already accepts them |
 | `enrichment_results.status` | also `not_found` | "has no record" is different from an error |
 | `enrichment_results.asn` | `BIGINT`, not `INTEGER` | large AS numbers do not fit in `INTEGER` |
@@ -213,7 +250,7 @@ After editing `models.py`, make the next migration, read the file it writes, the
 
 ```bash
 docker compose up -d db
-docker compose run --rm --user root -v ./backend:/app api alembic revision --autogenerate --rev-id 0004 -m "what changed"
+docker compose run --rm --user root -v ./backend:/app api alembic revision --autogenerate --rev-id 0005 -m "what changed"
 docker compose up --build
 ```
 
@@ -229,7 +266,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest -q
 ```
 
-The tests mock all seven services, so they need no keys and no network. The database tests are skipped unless `TEST_DATABASE_URL` points to a PostgreSQL server; they make their own temporary database there and delete it afterwards:
+The tests mock all seven services and the OSINT sources, so they need no keys and no network. The database tests are skipped unless `TEST_DATABASE_URL` points to a PostgreSQL server; they make their own temporary database there and delete it afterwards:
 
 ```bash
 docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=test postgres:16-alpine
@@ -250,6 +287,7 @@ backend/app/enrich.py     concurrent calls and Redis cache
 backend/app/scoring.py    verdict rules
 backend/app/extract.py    finds the indicators in CSV, text and STIX input
 backend/app/batches.py    looks up an import in the background
+backend/app/osint/        OSINT collectors: one file per source, the timer and the feed's endpoints
 backend/app/store.py      saves submissions, indicators and results
 backend/app/tlds.txt      real domain endings, for text input
 backend/app/db.py         lookups table
