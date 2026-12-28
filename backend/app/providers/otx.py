@@ -25,6 +25,10 @@ _SECTION_TYPE = {
 # so OTX alone can raise an indicator to suspicious but never to malicious.
 _MAX_SCORE = 50
 
+# OTX puts Tor exit nodes in the same "validation" list as its whitelists. Being a Tor exit is a
+# fact about the address, not a sign that it is safe, so it must not count as known good.
+_TOR_SOURCE = "tor_exits"
+
 
 class OTX(Provider):
     """AlienVault OTX indicator API, 'general' section."""
@@ -43,17 +47,23 @@ class OTX(Provider):
         body = await self._get_with_retry(f"{self.base_url}/{_SECTION_TYPE[ioc.type]}/{value}/general")
         pulse_info = body.get("pulse_info") or {}
         count = int(pulse_info.get("count", 0))
-        known_good = [v.get("name") or v.get("message") or v.get("source") for v in body.get("validation") or []]
+        validation = body.get("validation") or []
+        is_tor = any(v.get("source") == _TOR_SOURCE for v in validation)
+        notes = [v.get("name") or v.get("message") or v.get("source") for v in validation]
         data = {
             "pulse_count": count,
             "pulses": [p.get("name") for p in (pulse_info.get("pulses") or [])[:5]],
-            "validation": known_good,
+            "validation": notes,
+            "tor_exit": is_tor,
         }
-        if known_good:
-            return self._result("ok", score=0, reason="known good: " + "; ".join(map(str, known_good)), data=data)
+        # A Tor exit is scored on its pulses even when it also sits in a whitelisted network range.
+        if notes and not is_tor:
+            return self._result("ok", score=0, reason="known good: " + "; ".join(map(str, notes)), data=data)
+        prefix = "Tor exit node, " if is_tor else ""
         if count == 0:
-            return self._result("ok", reason="not in any OTX pulse", data=data)
-        return self._result("ok", score=min(_MAX_SCORE, 10 * count), reason=f"appears in {count} OTX pulses", data=data)
+            return self._result("ok", reason=f"{prefix}not in any OTX pulse", data=data)
+        reason = f"{prefix}appears in {count} OTX pulses"
+        return self._result("ok", score=min(_MAX_SCORE, 10 * count), reason=reason, data=data)
 
     async def _get_with_retry(self, url: str) -> Any:
         """Try once more after a timeout, but never spend more than total_seconds on both tries."""

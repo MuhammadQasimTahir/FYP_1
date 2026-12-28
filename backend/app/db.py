@@ -5,6 +5,9 @@ from sqlalchemy import JSON, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+# lookups.id is a 32-bit INTEGER column, so no row can have a larger id.
+MAX_LOOKUP_ID = 2**31 - 1
+
 
 class Base(DeclarativeBase):
     pass

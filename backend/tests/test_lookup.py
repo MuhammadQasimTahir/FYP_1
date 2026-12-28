@@ -3,6 +3,7 @@ import base64
 import time
 
 import httpx
+import pytest
 
 from tests.conftest import ABUSE, OTX, VT, abuse_body, otx_body, vt_body
 
@@ -55,6 +56,31 @@ def test_clean_domain_skips_ip_only_provider(make_client, api):
     providers = by_provider(body)
     assert providers["abuseipdb"]["status"] == "unsupported"
     assert providers["otx"]["reason"] == "known good: Whitelisted domain"
+
+
+TOR = {"source": "tor_exits", "name": "IP Assosciated with Tor Exit Nodes"}  # OTX's own spelling
+WHITELIST = {"source": "whitelist", "name": "Whitelisted IP"}
+
+
+@pytest.mark.parametrize(
+    ("pulses", "validation", "score", "reason"),
+    [
+        (50, [TOR], 50, "Tor exit node, appears in 50 OTX pulses"),
+        (3, [TOR, WHITELIST], 30, "Tor exit node, appears in 3 OTX pulses"),
+        (0, [TOR], None, "Tor exit node, not in any OTX pulse"),
+        (50, [WHITELIST], 0, "known good: Whitelisted IP"),
+    ],
+)
+def test_otx_does_not_call_a_tor_exit_known_good(make_client, api, pulses, validation, score, reason):
+    api.get(f"{VT}/ip_addresses/{IP}").respond(404)
+    api.get(ABUSE).respond(404)
+    api.get(f"{OTX}/IPv4/{IP}/general").respond(json=otx_body(pulses=pulses, validation=validation))
+    client = make_client()
+
+    otx = by_provider(client.post("/api/v1/lookup", json={"ioc": IP}).json())["otx"]
+
+    assert (otx["score"], otx["reason"]) == (score, reason)
+    assert otx["data"]["tor_exit"] is (TOR in validation)
 
 
 def test_url_uses_virustotal_url_id(make_client, api):
@@ -212,6 +238,19 @@ def test_rejects_bad_indicators(make_client, api):
     assert garbage.status_code == 422
     assert client.get("/api/v1/lookups/999").status_code == 404
     assert not api.calls
+
+
+@pytest.mark.parametrize("url", ["http://10.0.0.5/admin", "http://localhost/", "http://evil.example.com/a\0b"])
+def test_unsafe_urls_are_refused_before_any_provider_is_called(make_client, api, url):
+    resp = make_client().post("/api/v1/lookup", json={"ioc": url})
+
+    assert resp.status_code == 422
+    assert not api.calls
+
+
+@pytest.mark.parametrize("lookup_id", [0, -1, 2**31 - 1, 2**31, 2**63, -(2**63) - 1, 10**30])
+def test_lookup_id_outside_the_column_range_is_not_found(make_client, lookup_id):
+    assert make_client().get(f"/api/v1/lookups/{lookup_id}").status_code == 404
 
 
 def test_health(make_client):

@@ -110,7 +110,9 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
 }
 ```
 
-`GET /api/v1/lookups/{id}` returns a stored lookup.
+`GET /api/v1/lookups/{id}` returns a stored lookup, or 404 if there is none with that id.
+
+Private and reserved addresses are refused with a 422 and never sent to a provider. The same goes for a URL whose host is a private address or an internal name (`http://10.0.0.5/`, `http://localhost/`, `http://intranet.corp/`). Only the host is checked, not the rest of the URL.
 
 Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), or `error` (the call failed; the other providers still answer).
 
@@ -128,7 +130,7 @@ Each provider turns its answer into a 0–100 score, where higher is worse:
 |---|---|
 | VirusTotal | 20 per malicious engine + 10 per suspicious engine, capped at 100 |
 | AbuseIPDB | its abuse confidence score |
-| OTX | 10 per pulse, capped at 50; 0 if OTX lists it as known good |
+| OTX | 10 per pulse, capped at 50; 0 if OTX lists it as known good. Tor exit nodes do not count as known good and are scored on their pulses |
 
 OTX is capped at 50 because being in a pulse only means someone shared the indicator, not that it is bad.
 
