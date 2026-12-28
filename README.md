@@ -2,12 +2,12 @@
 
 AI-Powered Threat Intelligence Platform. Final year project, Beaconhouse National University, 2026–27.
 
-This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, three threat intelligence APIs are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline. Many indicators at once can come from a CSV file, a text or a STIX 2.1 file (see [Bulk import](#bulk-import)).
+This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, seven threat intelligence services are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline. Many indicators at once can come from a CSV file, a text or a STIX 2.1 file (see [Bulk import](#bulk-import)).
 
 ```
 POST /api/v1/lookup {"ioc": "185.220.101[.]1"}
   → detect type and refang          (app/ioc.py)
-  → VirusTotal + AbuseIPDB + OTX     (app/providers/, called concurrently)
+  → seven services                   (app/providers/, called concurrently)
   → Redis cache for repeat lookups   (app/enrich.py, NFR-12)
   → verdict and score                (app/scoring.py)
   → stored in Postgres               (app/db.py)
@@ -40,8 +40,19 @@ Interactive API docs: http://localhost:8000/docs
 | VirusTotal | IPs, domains, URLs, hashes | 4 requests/min, 500/day | virustotal.com → sign up → profile → API key |
 | AbuseIPDB | IPs only | 1,000 checks/day | abuseipdb.com → sign up → Account → API |
 | AlienVault OTX | IPs, domains, URLs, hashes | free with an account | otx.alienvault.com → sign up → Settings → API key |
+| URLScan.io | domains, URLs, IPs | limits per minute, hour and day; see yours at urlscan.io/user/quotas | urlscan.io → sign up → Settings & API |
+| ipinfo.io | IPs only | IPinfo Lite: unlimited | ipinfo.io → sign up → Token |
+| Shodan | IPs only | InternetDB: free for non-commercial use, updated weekly | no key needed |
+| WHOIS | domains, IPs | rdap.org: 10 requests in 10 seconds | no key needed |
 
-Keys live in `.env`, which git ignores. Never commit them.
+Keys live in `.env`, which git ignores. Never commit them. The names are in `.env.example`.
+
+Limits and terms were last checked on 28 December 2026.
+
+- **Shodan:** host lookups in the main API need a paid Membership, so we use the free InternetDB service. It gives open ports and possible CVEs, guessed from software versions. It must not be used in a product that is sold.
+- **WHOIS:** we use RDAP, which replaced WHOIS and answers in JSON. rdap.org sends each request on to the right registry. Some country registries have no RDAP service; their domains show as "Not applicable". For `mail.example.co.uk` the registry is asked about `example.co.uk`.
+- **URLScan.io:** we only search scans that already exist, and never submit a new one, because a public scan would show everyone what we are investigating. A free account can only search the last 30 days.
+- **ipinfo.io:** the free data has a CC BY-SA 4.0 licence, so the app shows a credit to IPinfo. Keep it.
 
 ## Frontend
 
@@ -116,13 +127,13 @@ Private and reserved addresses are refused with a 422 and never sent to a provid
 
 An indicator can be at most 2,048 bytes, because the database cannot index a much longer one. Letters outside English take 2 to 4 bytes each, so a long URL in Urdu, Arabic or Chinese reaches the limit sooner. A longer one is refused with a 422.
 
-Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), `rate_limited` (its free limit is used up for now), or `error` (the call failed; the other providers still answer).
+Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key; Shodan and WHOIS need none), `unsupported` (for example AbuseIPDB with a domain), `rate_limited` (its free limit is used up for now), or `error` (the call failed; the other providers still answer).
 
-Email addresses are accepted and saved, but none of the three services covers them yet, so their verdict is `unknown`.
+Email addresses are accepted and saved, but none of the seven services covers them, so their verdict is `unknown`.
 
 ### Time limits
 
-All providers are asked at once. VirusTotal and AbuseIPDB have a 10-second timeout. OTX is often slower, so it gets 15 seconds per try and one retry if it times out, with a hard stop at 25 seconds for both tries together. That keeps a slow OTX inside the 30 seconds the dashboard waits. The API sends one combined answer, so when OTX is slow the whole lookup waits for it. Change the limits with `HTTP_TIMEOUT_SECONDS`, `OTX_TIMEOUT_SECONDS` and `OTX_TOTAL_SECONDS` in `.env`.
+All providers are asked at once. Each call has a 10-second timeout, and URLScan.io and WHOIS, which need several calls, stop after 20 seconds in total. OTX is often slower, so it gets 15 seconds per try and one retry if it times out, with a hard stop at 25 seconds for both tries together. That keeps a slow OTX inside the 30 seconds the dashboard waits. The API sends one combined answer, so when OTX is slow the whole lookup waits for it. Change the limits with `HTTP_TIMEOUT_SECONDS`, `OTX_TIMEOUT_SECONDS` and `OTX_TOTAL_SECONDS` in `.env`.
 
 ## Bulk import
 
@@ -157,8 +168,12 @@ Each provider turns its answer into a 0–100 score, where higher is worse:
 | VirusTotal | 20 per malicious engine + 10 per suspicious engine, capped at 100 |
 | AbuseIPDB | its abuse confidence score |
 | OTX | 10 per pulse, capped at 50; 0 if OTX lists it as known good. Tor exit nodes do not count as known good and are scored on their pulses |
+| URLScan.io | for domains and URLs, the worst urlscan.io verdict in the 3 newest scans; no score if none is malicious |
+| Shodan, WHOIS, ipinfo.io | never a score: they are background information (Deliverable 4, Section 5.3) |
 
 OTX is capped at 50 because being in a pulse only means someone shared the indicator, not that it is bad.
+
+URLScan.io lists the pages seen on an IP address but does not score it, because one address can host thousands of unrelated sites.
 
 The overall score is the highest provider score. Labels use one set of thresholds: **60+ malicious**, **10–59 suspicious**, **0–9 clean**, and **unknown** when no provider had data.
 
@@ -214,7 +229,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest -q
 ```
 
-The tests mock all three APIs, so they need no keys and no network. The database tests are skipped unless `TEST_DATABASE_URL` points to a PostgreSQL server; they make their own temporary database there and delete it afterwards:
+The tests mock all seven services, so they need no keys and no network. The database tests are skipped unless `TEST_DATABASE_URL` points to a PostgreSQL server; they make their own temporary database there and delete it afterwards:
 
 ```bash
 docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=test postgres:16-alpine
@@ -245,7 +260,7 @@ backend/tests/            pytest suite
 
 ## Next, from the build plan
 
-- M2: the other four enrichment APIs (Shodan, WHOIS, URLScan.io, ipinfo.io), backoff and key rotation
+- M2: backoff and key rotation
 - Benchmark NFR-01: 10 indicators enriched in under 20 seconds
 - Auth and the 6 RBAC roles
 - A list endpoint for lookups, so History can come from the server instead of the browser

@@ -16,10 +16,13 @@ export function ResultBanner({ result, onRerun }: ResultBannerProps) {
   const { providers } = result
   const errored = providers.filter((p) => p.status === 'error' || p.status === 'rate_limited')
   const answered = providers.filter((p) => STATUS_META[p.status].answered)
-  const allSkipped =
-    providers.length > 0 && providers.every((p) => p.status === 'skipped' || p.status === 'unsupported')
+  // Shodan and WHOIS need no key, so they can answer even when nothing is set up.
+  const withKey = providers.filter((p) => providerMeta(p.provider).envVar !== null)
+  const noKeys =
+    withKey.some((p) => p.status === 'skipped') &&
+    withKey.every((p) => p.status === 'skipped' || p.status === 'unsupported')
 
-  if (allSkipped && providers.some((p) => p.status === 'skipped')) {
+  if (noKeys) {
     return (
       <Banner
         icon={KeyRound}
@@ -30,8 +33,8 @@ export function ResultBanner({ result, onRerun }: ResultBannerProps) {
           </Link>
         }
       >
-        Every source was skipped, so there is no verdict yet. Add the keys to the backend{' '}
-        <span className="font-mono">.env</span> and restart it.
+        Every source that can give a score was skipped, so there is no verdict yet. Add the keys to the
+        backend <span className="font-mono">.env</span> and restart it.
       </Banner>
     )
   }

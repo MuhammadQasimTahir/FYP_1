@@ -32,7 +32,7 @@ export interface paths {
         put?: never;
         /**
          * Lookup
-         * @description Enrich one indicator across VirusTotal, AbuseIPDB and OTX and return a verdict.
+         * @description Enrich one indicator across all seven services and return a verdict.
          */
         post: operations["lookup_api_v1_lookup_post"];
         delete?: never;

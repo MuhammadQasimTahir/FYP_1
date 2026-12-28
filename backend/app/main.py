@@ -86,7 +86,7 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
 
     @app.post("/api/v1/lookup", response_model=LookupResponse)
     async def lookup(body: LookupRequest, request: Request) -> LookupResponse:
-        """Enrich one indicator across VirusTotal, AbuseIPDB and OTX and return a verdict."""
+        """Enrich one indicator across all seven services and return a verdict."""
         try:
             ioc = parse_ioc(body.ioc)
         except InvalidIOC as exc:

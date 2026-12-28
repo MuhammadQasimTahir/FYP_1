@@ -58,7 +58,7 @@ export const allSkipped: LookupResponse = {
   ioc_type: 'domain',
   verdict: 'unknown',
   score: null,
-  reasons: [],
+  reasons: ['whois: example.com was registered on 1995-08-14'],
   providers: [
     {
       provider: 'virustotal',
@@ -84,6 +84,15 @@ export const allSkipped: LookupResponse = {
       score: null,
       reason: 'no API key set',
       data: {},
+      cached: false,
+      label: 'unknown',
+    },
+    {
+      provider: 'whois',
+      status: 'ok',
+      score: null,
+      reason: 'example.com was registered on 1995-08-14',
+      data: { registered_domain: 'example.com' },
       cached: false,
       label: 'unknown',
     },

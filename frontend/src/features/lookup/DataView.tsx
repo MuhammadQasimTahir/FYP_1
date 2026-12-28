@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 
 import { formatKey, formatScalar } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const MAX_DEPTH = 4
 
@@ -25,13 +26,16 @@ export function DataView({ data, depth = 0 }: { data: Record<string, unknown>; d
       className={
         depth === 0
           ? 'grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(6rem,38%)_minmax(0,1fr)]'
-          : 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-sm [&>dd]:text-right'
+          : 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm [&>dd]:text-right'
       }
     >
       {entries.map(([key, value]) => (
         <Fragment key={key}>
           <dt className="text-fg-muted sm:pt-px">{formatKey(key)}</dt>
-          <dd className="min-w-0 text-fg">
+          {/* A list of objects, such as scanned pages, needs the full width of the card. */}
+          <dd
+            className={cn('min-w-0 text-fg', Array.isArray(value) && value.some(isRecord) && 'col-span-full')}
+          >
             <Value value={value} depth={depth} name={key} />
           </dd>
         </Fragment>
@@ -52,7 +56,7 @@ function Value({ value, depth, name = '' }: { value: unknown; depth: number; nam
               key={i}
               className="max-w-full rounded-md border border-glass-border bg-glass px-2 py-0.5 font-mono text-xs break-all text-fg-secondary"
             >
-              {formatScalar(item)}
+              {formatScalar(item, name)}
             </li>
           ))}
         </ul>

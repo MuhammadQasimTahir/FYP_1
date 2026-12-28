@@ -57,7 +57,7 @@ export function formatKey(key: string): string {
 }
 
 /** Keys whose numbers are identifiers, not quantities: no thousands separator. */
-const IDENTIFIER_KEY = /(^|_|[a-z])(asn|id|port|year|code)$/i
+const IDENTIFIER_KEY = /(^|_|[a-z])(asn|id|ports?|year|code)$/i
 
 /** A primitive provider value as display text. Objects and arrays are rendered elsewhere. */
 export function formatScalar(value: unknown, key = ''): string {

@@ -135,10 +135,10 @@ def test_the_longest_url_we_accept_fits_in_the_database(db):
     on_database(db, save)
 
 
-def test_an_import_on_postgresql(db):
+def test_an_import_on_postgresql(db, api):
     """The same steps as in test_import.py, which runs on SQLite."""
     command.upgrade(ALEMBIC, "head")
-    settings = Settings(_env_file=None, database_url=db)  # no API keys, so every provider is skipped
+    settings = Settings(_env_file=None, database_url=db)  # no API keys; the api fixture answers for the rest
     content = "ioc\n8.8.8.8\nevil.example.com\nbilling@example.com\n8.8.8.8\n"
 
     with TestClient(create_app(settings, redis=fakeredis.FakeAsyncRedis(decode_responses=True))) as client:

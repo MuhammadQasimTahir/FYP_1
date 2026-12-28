@@ -5,7 +5,7 @@ import { GlassCard } from '@/components/glass/GlassCard'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { providerObservations } from '@/features/history/stats'
 import { useHistoryStore } from '@/features/history/store'
-import { KNOWN_PROVIDERS, PROVIDER_META } from '@/lib/domain'
+import { KNOWN_PROVIDERS, providerMeta } from '@/lib/domain'
 
 import { ProviderStatusGrid } from './ProviderStatusGrid'
 
@@ -17,10 +17,13 @@ function Code({ children }: { children: string }) {
   )
 }
 
+/** The sources that need a key. The others work without any setup. */
+const WITH_KEY = KNOWN_PROVIDERS.map((p) => providerMeta(p)).filter((meta) => meta.envVar !== null)
+
 export default function ProvidersPage() {
   const entries = useHistoryStore((s) => s.entries)
   const observations = useMemo(() => providerObservations(entries), [entries])
-  const envLines = KNOWN_PROVIDERS.map((p) => `${PROVIDER_META[p]?.envVar ?? p}=your-key-here`).join('\n')
+  const envLines = WITH_KEY.map((meta) => `${meta.envVar}=your-key-here`).join('\n')
 
   return (
     <div className="space-y-6">
@@ -38,20 +41,18 @@ export default function ProvidersPage() {
         </div>
         <p className="mt-2 max-w-3xl text-sm text-fg-secondary">
           Keys live only in the backend’s <span className="font-mono">.env</span> file. This app never sees or
-          stores them. A source without a key is skipped, and the others keep working.
+          stores them. A source without a key is skipped, and the others keep working. Shodan and WHOIS need
+          no key.
         </p>
         <ol className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <li className="glass-flat rounded-xl p-4">
             <p className="font-medium text-fg">1. Get the free keys</p>
             <ul className="mt-2 space-y-1.5 text-sm text-fg-secondary">
-              {KNOWN_PROVIDERS.map((p) => {
-                const meta = PROVIDER_META[p]
-                return meta ? (
-                  <li key={p}>
-                    <span className="text-fg">{meta.name}:</span> {meta.signup}
-                  </li>
-                ) : null
-              })}
+              {WITH_KEY.map((meta) => (
+                <li key={meta.name}>
+                  <span className="text-fg">{meta.name}:</span> {meta.signup}
+                </li>
+              ))}
             </ul>
           </li>
           <li className="glass-flat rounded-xl p-4">

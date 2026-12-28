@@ -70,6 +70,16 @@ export function ProviderCard({ result }: { result: ProviderResult }) {
         {detail && detail !== headline ? (
           <p className="font-mono text-xs break-words text-fg-muted">{detail}</p>
         ) : null}
+        {meta.credit && status.answered ? (
+          <a
+            href={meta.credit.url}
+            target="_blank"
+            rel="noreferrer"
+            className="block text-xs text-fg-muted underline underline-offset-2 hover:text-fg"
+          >
+            {meta.credit.text}
+          </a>
+        ) : null}
         {result.cached ? (
           <Badge size="sm" variant="outline">
             <Database aria-hidden />

@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from typing import Any
 from urllib.parse import quote
@@ -68,13 +67,9 @@ class OTX(Provider):
     async def _get_with_retry(self, url: str) -> Any:
         """Try once more after a timeout, but never spend more than total_seconds on both tries."""
         headers = {"X-OTX-API-KEY": self.api_key}
-        try:
-            async with asyncio.timeout(self.total_seconds):
-                try:
-                    return await self._get_json(url, headers=headers, timeout=self.try_seconds)
-                except httpx.TimeoutException as exc:
-                    log.warning("otx timed out (%s), trying once more", type(exc).__name__)
-                    return await self._get_json(url, headers=headers, timeout=self.try_seconds)
-        except TimeoutError as exc:
-            # Report running out of total time the same way as any other slow answer.
-            raise httpx.ReadTimeout(f"no answer within {self.total_seconds} seconds") from exc
+        async with self._time_limit(self.total_seconds):
+            try:
+                return await self._get_json(url, headers=headers, timeout=self.try_seconds)
+            except httpx.TimeoutException as exc:
+                log.warning("otx timed out (%s), trying once more", type(exc).__name__)
+                return await self._get_json(url, headers=headers, timeout=self.try_seconds)

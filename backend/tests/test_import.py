@@ -223,7 +223,7 @@ def test_import_saves_and_looks_up_every_valid_indicator(make_client, api, tmp_p
 
     assert len(rows_in(tmp_path, "indicators")) == 3
     results = rows_in(tmp_path, "enrichment_results")
-    assert len(results) == 9
+    assert len(results) == 18  # 3 x 7 answers, without the 3 that were skipped for a missing key
     vt = next(r for r in results if r["provider"] == "virustotal" and r["status"] == "ok")
     assert (vt["reputation"], vt["country"], vt["asn"]) == (100, "US", 15169)
     bands = {r["verdict"]: r["severity_band"] for r in rows_in(tmp_path, "assessments")}

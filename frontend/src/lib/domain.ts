@@ -102,7 +102,7 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
   },
   unknown: {
     label: 'Unknown',
-    description: 'No source had data, so there is no score.',
+    description: 'No source gave a score, so there is no verdict.',
     icon: ShieldQuestion,
     color: 'var(--color-unknown)',
     text: 'text-unknown',
@@ -133,8 +133,11 @@ export interface ProviderMeta {
   covers: string
   freeTier: string
   signup: string
-  envVar: string
+  /** The name of its key in the backend .env, or null when it needs none. */
+  envVar: string | null
   ipOnly: boolean
+  /** A credit its licence requires us to show with its data. */
+  credit?: { text: string; url: string }
 }
 
 export const PROVIDER_META: Record<string, ProviderMeta> = {
@@ -164,6 +167,43 @@ export const PROVIDER_META: Record<string, ProviderMeta> = {
     signup: 'otx.alienvault.com → Settings → API key',
     envVar: 'OTX_API_KEY',
     ipOnly: false,
+  },
+  urlscan: {
+    name: 'URLScan.io',
+    initials: 'US',
+    covers: 'Domains and URLs. For IPs, lists the pages on them',
+    freeTier: 'Free with an account: scans of the last 30 days',
+    signup: 'urlscan.io → sign up → Settings & API',
+    envVar: 'URLSCAN_API_KEY',
+    ipOnly: false,
+  },
+  shodan: {
+    name: 'Shodan',
+    initials: 'SH',
+    covers: 'IP addresses only: open ports and known vulnerabilities. No score',
+    freeTier: 'InternetDB: free for non-commercial use, updated weekly',
+    signup: 'no key needed',
+    envVar: null,
+    ipOnly: true,
+  },
+  whois: {
+    name: 'WHOIS',
+    initials: 'WH',
+    covers: 'Domains and IPs: who registered them and when. No score',
+    freeTier: '10 requests in 10 seconds',
+    signup: 'no key needed',
+    envVar: null,
+    ipOnly: false,
+  },
+  ipinfo: {
+    name: 'ipinfo.io',
+    initials: 'IP',
+    covers: 'IP addresses only: country and network. No score',
+    freeTier: 'IPinfo Lite: unlimited',
+    signup: 'ipinfo.io → sign up → Token',
+    envVar: 'IPINFO_TOKEN',
+    ipOnly: true,
+    credit: { text: 'IP address data powered by IPinfo', url: 'https://ipinfo.io' },
   },
 }
 
@@ -208,12 +248,15 @@ export function describeProviderResult(result: ProviderResult): { headline: stri
     case 'rate_limited':
       return { headline: 'Rate limited, try again in a minute.', detail: raw || undefined }
     case 'error':
-      return { headline: describeError(raw), detail: raw || undefined }
+      return {
+        headline: describeError(raw, providerMeta(result.provider).envVar !== null),
+        detail: raw || undefined,
+      }
   }
 }
 
-function describeError(reason: string): string {
-  if (reason.startsWith('HTTP 401') || reason.startsWith('HTTP 403'))
+function describeError(reason: string, needsKey: boolean): string {
+  if (needsKey && /^HTTP 40[13]/.test(reason))
     return 'The provider rejected the server’s API key. Check it in the backend .env.'
   if (/^HTTP 5\d\d/.test(reason)) return 'The provider had a server error.'
   if (reason.endsWith('Timeout')) return 'The provider took too long to answer.'

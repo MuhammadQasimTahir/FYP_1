@@ -27,7 +27,7 @@ def test_malicious_ip_end_to_end(make_client, api):
     assert body["ioc_type"] == "ipv4"
     assert (body["verdict"], body["score"]) == ("malicious", 100)
     providers = by_provider(body)
-    assert {p["status"] for p in providers.values()} == {"ok"}
+    assert {providers[p]["status"] for p in ("virustotal", "abuseipdb", "otx")} == {"ok"}
     assert providers["virustotal"]["label"] == "malicious"
     assert providers["virustotal"]["data"]["country"] == "DE"
     assert providers["abuseipdb"]["score"] == 100
@@ -122,14 +122,15 @@ def test_one_failing_provider_does_not_sink_the_rest(make_client, api):
     assert (body["verdict"], body["score"]) == ("suspicious", 20)
 
 
-def test_missing_keys_are_skipped_without_calling_out(make_client, api):
+def test_services_with_a_missing_key_are_skipped_without_calling_them(make_client, api):
     client = make_client(vt_api_key="", abuseipdb_api_key="", otx_api_key="")
 
     body = client.post("/api/v1/lookup", json={"ioc": IP}).json()
 
-    assert {p["status"] for p in body["providers"]} == {"skipped"}
-    assert (body["verdict"], body["score"], body["reasons"]) == ("unknown", None, [])
-    assert not api.calls
+    skipped = {p["provider"] for p in body["providers"] if p["status"] == "skipped"}
+    assert skipped == {"virustotal", "abuseipdb", "otx", "urlscan", "ipinfo"}
+    assert (body["verdict"], body["score"]) == ("unknown", None)
+    assert {call.request.url.host for call in api.calls} == {"internetdb.shodan.io", "rdap.org"}
 
 
 def test_repeat_lookup_is_served_from_cache(make_client, api):
@@ -142,8 +143,10 @@ def test_repeat_lookup_is_served_from_cache(make_client, api):
     second = client.post("/api/v1/lookup", json={"ioc": IP}).json()
 
     assert (vt.call_count, abuse.call_count, otx.call_count) == (1, 1, 1)
+    assert api["shodan"].call_count == 1  # "no record" is remembered too
     assert not any(p["cached"] for p in first["providers"])
-    assert all(p["cached"] for p in second["providers"])
+    cached = {p["provider"] for p in second["providers"] if p["cached"]}
+    assert cached == {"virustotal", "abuseipdb", "otx", "shodan", "whois"}
     assert second["verdict"] == first["verdict"] == "clean"
     assert second["id"] != first["id"]
 

@@ -79,15 +79,29 @@ describe('ProviderCard', () => {
     expect(screen.getByText('Rate limited, try again in a minute.')).toBeInTheDocument()
   })
 
+  it('ipinfo.io: shows the credit its licence requires', () => {
+    renderCard({ ...base, provider: 'ipinfo', status: 'ok', reason: 'located in Germany' })
+    expect(screen.getByRole('link', { name: 'IP address data powered by IPinfo' })).toHaveAttribute(
+      'href',
+      'https://ipinfo.io',
+    )
+  })
+
+  it('a service without a key is not blamed on the key', () => {
+    renderCard({ ...base, provider: 'whois', status: 'error', reason: 'HTTP 403' })
+    expect(screen.getByText('This provider could not answer.')).toBeInTheDocument()
+  })
+
   it('shows unknown providers by name and renders nested details as text', async () => {
     renderCard({
       ...virustotalMalicious,
-      provider: 'shodan',
-      data: { ports: [22, 443], owner: { name: '<b>not html</b>' }, asn: 60729 },
+      provider: 'censys',
+      data: { ports: [22, 8080], owner: { name: '<b>not html</b>' }, asn: 60729 },
     })
-    expect(screen.getByRole('heading', { name: 'Shodan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Censys' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Details/ }))
     expect(screen.getByText('<b>not html</b>')).toBeInTheDocument()
+    expect(screen.getByText('8080')).toBeInTheDocument()
     expect(screen.getByText('60729')).toBeInTheDocument()
     expect(screen.getByText('ASN')).toBeInTheDocument()
     expect(document.querySelector('b')).toBeNull()
