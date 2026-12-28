@@ -33,6 +33,11 @@ class InvalidIOC(ValueError):
     pass
 
 
+# PostgreSQL cannot index a value over about 2,700 bytes, and indicators.value has this same limit.
+# Bytes are not letters: an English letter takes 1, an Urdu or Arabic one 2 and a Chinese one 3.
+MAX_IOC_BYTES = 2048
+
+
 _HASH_BY_LENGTH = {32: IOCType.MD5, 40: IOCType.SHA1, 64: IOCType.SHA256}
 _HEX = re.compile(r"^[0-9a-f]+$", re.IGNORECASE)
 _URL = re.compile(r"^(?:https?|ftp)://[^\s/$.?#][^\s]*$", re.IGNORECASE)
@@ -95,6 +100,10 @@ def parse_ioc(raw: str) -> IOC:
     if any(unicodedata.category(ch) == "Cc" for ch in text):
         # PostgreSQL cannot store a null character, and no real indicator contains any control character.
         raise InvalidIOC("the indicator contains a hidden control character; remove it and try again")
+    if len(text.encode()) > MAX_IOC_BYTES:
+        raise InvalidIOC(
+            f"the indicator is too long: at most {MAX_IOC_BYTES:,} bytes, and letters outside English take 2 to 4 bytes each"
+        )
 
     if _URL.match(text):
         _check_url_host(text)

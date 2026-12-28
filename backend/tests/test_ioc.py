@@ -105,6 +105,15 @@ def test_rejects_hidden_control_characters(raw):
         parse_ioc(raw)
 
 
+def test_length_is_limited_in_bytes():
+    start = "http://evil.example.com/"  # 24 bytes, so 2,024 are left
+    for fits in (start + "a" * 2024, start + "\u0627" * 1012):
+        assert parse_ioc(fits).value == fits
+    for too_long in (start + "a" * 2025, start + "\u0627" * 1013, start + "\u4e2d" * 1000):
+        with pytest.raises(InvalidIOC, match="too long"):
+            parse_ioc(too_long)
+
+
 @pytest.mark.parametrize("raw", ["", "   ", "not an indicator", "1.2.3", "abc123", "localhost"])
 def test_rejects_garbage(raw):
     with pytest.raises(InvalidIOC):
