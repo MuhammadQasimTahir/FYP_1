@@ -10,8 +10,10 @@ import {
   CircleX,
   Fingerprint,
   Globe,
+  Hourglass,
   Link2,
   type LucideIcon,
+  Mail,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -47,6 +49,7 @@ export const IOC_TYPE_META: Record<IocType, { label: string; icon: LucideIcon }>
   md5: { label: 'MD5', icon: Fingerprint },
   sha1: { label: 'SHA-1', icon: Fingerprint },
   sha256: { label: 'SHA-256', icon: Fingerprint },
+  email: { label: 'Email', icon: Mail },
 }
 
 export const IP_TYPES: readonly IocType[] = ['ipv4', 'ipv6']
@@ -118,6 +121,7 @@ export const STATUS_META: Record<ProviderStatus, { label: string; icon: LucideIc
   not_found: { label: 'No record', icon: CircleSlash, answered: true },
   skipped: { label: 'Skipped', icon: CircleDashed, answered: false },
   unsupported: { label: 'Not applicable', icon: Ban, answered: false },
+  rate_limited: { label: 'Rate limited', icon: Hourglass, answered: false },
   error: { label: 'Error', icon: CircleX, answered: false },
 }
 
@@ -201,13 +205,14 @@ export function describeProviderResult(result: ProviderResult): { headline: stri
       return providerMeta(result.provider).ipOnly
         ? { headline: 'This provider only supports IP addresses.' }
         : { headline: 'This provider does not cover this kind of indicator.', detail: raw || undefined }
+    case 'rate_limited':
+      return { headline: 'Rate limited, try again in a minute.', detail: raw || undefined }
     case 'error':
       return { headline: describeError(raw), detail: raw || undefined }
   }
 }
 
 function describeError(reason: string): string {
-  if (reason.startsWith('HTTP 429')) return 'Rate limited, try again in a minute.'
   if (reason.startsWith('HTTP 401') || reason.startsWith('HTTP 403'))
     return 'The provider rejected the server’s API key. Check it in the backend .env.'
   if (/^HTTP 5\d\d/.test(reason)) return 'The provider had a server error.'

@@ -14,7 +14,7 @@ interface ResultBannerProps {
 /** Explains a result that is incomplete: some sources failed, none answered, or no keys are set. */
 export function ResultBanner({ result, onRerun }: ResultBannerProps) {
   const { providers } = result
-  const errored = providers.filter((p) => p.status === 'error')
+  const errored = providers.filter((p) => p.status === 'error' || p.status === 'rate_limited')
   const answered = providers.filter((p) => STATUS_META[p.status].answered)
   const allSkipped =
     providers.length > 0 && providers.every((p) => p.status === 'skipped' || p.status === 'unsupported')

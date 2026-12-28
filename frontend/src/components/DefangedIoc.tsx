@@ -7,7 +7,7 @@ import { copyText } from '@/lib/clipboard'
 import { defang } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const NETWORK_TYPES: readonly IocType[] = ['url', 'domain', 'ipv4', 'ipv6']
+const NETWORK_TYPES: readonly IocType[] = ['url', 'domain', 'ipv4', 'ipv6', 'email']
 
 /**
  * An indicator as it should appear in lists: network indicators defanged so they

@@ -94,7 +94,7 @@ export function LookupForm({
           autoCapitalize="off"
           spellCheck={false}
           maxLength={IOC_MAX_LENGTH}
-          placeholder="Paste an IP, domain, URL or file hash"
+          placeholder="Paste an IP, domain, URL, file hash or email"
           aria-invalid={invalid}
           aria-describedby={cn(hintId, invalid ? errorId : helpId)}
           className={cn(
@@ -177,7 +177,7 @@ function TypeChip({ hint, hasValue }: { hint: ReturnType<typeof guessIocType>; h
   if (!hasValue) return null
   if (hint.type === null) {
     return (
-      <Badge variant="outline" title="This does not look like an IP, domain, URL or hash yet">
+      <Badge variant="outline" title="This does not look like an IP, domain, URL, hash or email yet">
         Unrecognised
       </Badge>
     )

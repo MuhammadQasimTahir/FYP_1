@@ -58,10 +58,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description List the indicators in a CSV file, a text or a STIX 2.1 bundle. Nothing is saved or looked up.
+         */
+        post: operations["preview_import_api_v1_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Import
+         * @description Save the valid indicators and start looking them up. Follow it at /api/v1/batches/{batch_id}.
+         */
+        post: operations["start_import_api_v1_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Batches
+         * @description The 10 newest imports.
+         */
+        get: operations["list_batches_api_v1_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Batch
+         * @description One import, with the result of each indicator so far.
+         */
+        get: operations["get_batch_api_v1_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{batch_id}/enrich": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Batch
+         * @description Continue an import that stopped, for example because the API was restarted.
+         */
+        post: operations["continue_batch_api_v1_batches__batch_id__enrich_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BatchDetail */
+        BatchDetail: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "csv" | "text" | "stix";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Valid Count */
+            valid_count: number;
+            /** Rejected Count */
+            rejected_count: number;
+            /** Finished Count */
+            finished_count: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "stopped";
+            /** Rows */
+            rows: components["schemas"]["BatchRow"][];
+        };
+        /** BatchRow */
+        BatchRow: {
+            /** Row */
+            row: number;
+            /** Ioc */
+            ioc: string;
+            ioc_type: components["schemas"]["IOCType"];
+            /** Lookup Id */
+            lookup_id: number | null;
+            /** Verdict */
+            verdict: ("malicious" | "suspicious" | "clean" | "unknown") | null;
+            /** Score */
+            score: number | null;
+            /** Waiting For */
+            waiting_for: string[];
+        };
+        /** BatchSummary */
+        BatchSummary: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "csv" | "text" | "stix";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Valid Count */
+            valid_count: number;
+            /** Rejected Count */
+            rejected_count: number;
+            /** Finished Count */
+            finished_count: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "stopped";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -71,7 +247,38 @@ export interface components {
          * IOCType
          * @enum {string}
          */
-        IOCType: "ipv4" | "ipv6" | "domain" | "url" | "md5" | "sha1" | "sha256";
+        IOCType: "ipv4" | "ipv6" | "domain" | "url" | "md5" | "sha1" | "sha256" | "email";
+        /** ImportPreview */
+        ImportPreview: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "csv" | "text" | "stix";
+            /** Column */
+            column: string | null;
+            /** Valid Count */
+            valid_count: number;
+            /** Rejected Count */
+            rejected_count: number;
+            /** Rows */
+            rows: components["schemas"]["PreviewRow"][];
+        };
+        /** ImportRequest */
+        ImportRequest: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "csv" | "text" | "stix";
+            /**
+             * Content
+             * @example ioc
+             *     185.220.101.1
+             *     hxxp://example[.]com/a
+             */
+            content: string;
+        };
         /** LookupRequest */
         LookupRequest: {
             /**
@@ -104,6 +311,18 @@ export interface components {
              */
             created_at: string;
         };
+        /** PreviewRow */
+        PreviewRow: {
+            /** Row */
+            row: number;
+            /** Raw */
+            raw: string;
+            /** Ioc */
+            ioc: string | null;
+            ioc_type: components["schemas"]["IOCType"] | null;
+            /** Reason */
+            reason: string;
+        };
         /** ProviderResult */
         ProviderResult: {
             /** Provider */
@@ -112,7 +331,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ok" | "not_found" | "skipped" | "unsupported" | "error";
+            status: "ok" | "not_found" | "skipped" | "unsupported" | "rate_limited" | "error";
             /** Score */
             score?: number | null;
             /**
@@ -226,6 +445,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LookupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_v1_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_import_api_v1_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_batches_api_v1_batches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchSummary"][];
+                };
+            };
+        };
+    };
+    get_batch_api_v1_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_batch_api_v1_batches__batch_id__enrich_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchSummary"];
                 };
             };
             /** @description Validation Error */

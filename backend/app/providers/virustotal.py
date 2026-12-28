@@ -11,7 +11,7 @@ class VirusTotal(Provider):
     """VirusTotal API v3. Free tier: 4 requests a minute, 500 a day."""
 
     name = "virustotal"
-    supports = frozenset(IOCType)
+    supports = frozenset(IOCType) - {IOCType.EMAIL}
     base_url = "https://www.virustotal.com/api/v3"
 
     def _path(self, ioc: IOC) -> str:

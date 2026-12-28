@@ -1,3 +1,5 @@
+import time
+
 import fakeredis
 import pytest
 import respx
@@ -71,3 +73,14 @@ def otx_body(pulses=0, validation=None):
         "pulse_info": {"count": pulses, "pulses": [{"name": f"pulse {i}"} for i in range(pulses)]},
         "validation": validation or [],
     }
+
+
+def wait_for_batch(client, batch_id, state="done"):
+    """An import runs in the background, so ask until it gets there."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        batch = client.get(f"/api/v1/batches/{batch_id}").json()
+        if batch["state"] == state:
+            return batch
+        time.sleep(0.02)
+    raise AssertionError(f"the import is still {batch['state']}: {batch}")

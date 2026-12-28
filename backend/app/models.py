@@ -38,7 +38,7 @@ from app.db import Base
 # The API tests run on SQLite, which has no JSONB and no array type.
 # none_as_null: saving None empties the column, instead of storing the JSON word null.
 Json = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
-TextList = JSON().with_variant(ARRAY(Text), "postgresql")
+TextList = JSON(none_as_null=True).with_variant(ARRAY(Text), "postgresql")
 Confidence = Numeric(4, 3)
 
 
@@ -273,11 +273,34 @@ class Indicator(Base):
     ioc_id: Mapped[UUID] = uuid_pk()
     value: Mapped[str] = mapped_column(String(2048))
     ioc_type: Mapped[IndicatorType] = mapped_column(_enum(IndicatorType, "ioc_type"))
-    # Empty for indicators found in OSINT.
+    # The first batch it came in with. Empty for indicators found in OSINT.
     batch_id: Mapped[UUID | None] = mapped_column(ForeignKey("submission_batches.batch_id"), index=True)
     origin: Mapped[IndicatorOrigin] = mapped_column(_enum(IndicatorOrigin, "indicator_origin"))
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BatchIndicator(Base):
+    """Which indicators a batch contains, and the newest lookup of each one made for that batch.
+
+    Not in Table 12. An indicator is stored once but can be in many batches, and
+    indicators.batch_id can only name one of them.
+    """
+
+    __tablename__ = "batch_indicators"
+    __table_args__ = (CheckConstraint("row_no >= 1", name="row_no_from_one"),)
+
+    batch_id: Mapped[UUID] = mapped_column(
+        ForeignKey("submission_batches.batch_id", ondelete="CASCADE"), primary_key=True
+    )
+    ioc_id: Mapped[UUID] = mapped_column(
+        ForeignKey("indicators.ioc_id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    row_no: Mapped[int]
+    # Empty until the indicator has been looked up.
+    lookup_id: Mapped[int | None] = mapped_column(ForeignKey("lookups.id"), index=True)
+    # Providers that were out of free requests, so they still have to be asked. Empty when there are none.
+    waiting_for: Mapped[list[str] | None] = mapped_column(TextList)
 
 
 class EnrichmentResult(Base):

@@ -41,10 +41,15 @@ jobs:
           curl -fsS -X POST http://localhost:8000/api/v1/lookup \
             -H 'Content-Type: application/json' -d '{"ioc": "185.220.101.1"}' | tee /dev/stderr \
             | python3 -c "import json,sys; b=json.load(sys.stdin); assert b['verdict']=='unknown' and b['id']>0"
-      - name: The migrations created all 24 tables, plus Alembic's own
+      - name: The migrations created all 25 tables, plus Alembic's own
         run: |
           docker compose exec -T db psql -U threatlens -tAc \
-            "select count(*) from pg_tables where schemaname = 'public'" | tee /dev/stderr | grep -qx 25
+            "select count(*) from pg_tables where schemaname = 'public'" | tee /dev/stderr | grep -qx 26
+      - name: A 100 KB file can be imported through the web container
+        run: |
+          python3 -c "import json; print(json.dumps({'method': 'csv', 'content': 'ioc,note\n' + '8.8.8.8,' + 'x' * 100000 + '\nevil.example.com,\n'}))" > import.json
+          curl -fsS -X POST http://localhost:3000/api/v1/import -H 'Content-Type: application/json' -d @import.json | tee /dev/stderr \
+            | python3 -c "import json,sys; b=json.load(sys.stdin); assert b['valid_count']==2"
       - if: failure()
         run: docker compose logs
       - if: always()

@@ -118,3 +118,26 @@ def test_length_is_limited_in_bytes():
 def test_rejects_garbage(raw):
     with pytest.raises(InvalidIOC):
         parse_ioc(raw)
+
+
+@pytest.mark.parametrize(
+    ("raw", "value"),
+    [
+        ("Billing@Acme-Invoices.TEST", "Billing@acme-invoices.test"),
+        ("bad[@]evil[.]com", "bad@evil.com"),
+        ("bad[at]evil[dot]com", "bad@evil.com"),
+    ],
+)
+def test_reads_email_addresses(raw, value):
+    assert parse_ioc(raw) == IOC(value, IOCType.EMAIL)
+
+
+@pytest.mark.parametrize("raw", ["@evil.com", "a b@evil.com", "a@b@evil.com", ".a@evil.com", "a@localhost", "a@10.0.0.5"])
+def test_rejects_broken_email_addresses(raw):
+    with pytest.raises(InvalidIOC):
+        parse_ioc(raw)
+
+
+def test_explains_a_wrong_ipv4_address():
+    with pytest.raises(InvalidIOC, match="not a valid IPv4 address"):
+        parse_ioc("203.0.113.999")

@@ -8,7 +8,7 @@ const STEPS = [
   {
     icon: ClipboardPaste,
     title: 'Paste an indicator',
-    text: 'An IP, domain, URL or MD5/SHA-1/SHA-256 hash. Defanged input is fine.',
+    text: 'An IP, domain, URL, email address or MD5/SHA-1/SHA-256 hash. Defanged input is fine.',
   },
   {
     icon: Layers,

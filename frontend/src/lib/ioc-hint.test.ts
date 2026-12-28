@@ -15,6 +15,7 @@ describe('guessIocType', () => {
   it.each([
     ['185.220.101.1', 'ipv4'],
     ['2001:4860:4860::8888', 'ipv6'],
+    ['Billing[@]acme-invoices[.]test', 'email'],
     ['example.com', 'domain'],
     ['Sub.Example.CO.uk.', 'domain'],
     ['https://example.com/login?x=1', 'url'],
@@ -41,7 +42,7 @@ describe('guessIocType', () => {
     expect(guessIocType('8.8.8.8').privateIp).toBe(false)
   })
 
-  it.each(['', '   ', 'hello world', '1.2.3', '999.1.1.1', 'abc123', 'localhost', 'user@example.com'])(
+  it.each(['', '   ', 'hello world', '1.2.3', '999.1.1.1', 'abc123', 'localhost'])(
     'does not recognise %j',
     (input) => {
       expect(guessIocType(input).type).toBeNull()

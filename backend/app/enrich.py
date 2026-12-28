@@ -14,8 +14,14 @@ log = logging.getLogger(__name__)
 _CACHEABLE = ("ok", "not_found")
 
 
-async def enrich(ioc: IOC, providers: list[Provider], cache: Redis, ttl: int) -> list[ProviderResult]:
-    """Ask every provider at once; serve repeat lookups from Redis."""
+async def enrich(
+    ioc: IOC, providers: list[Provider], cache: Redis, ttl: int, paused: set[str] | None = None
+) -> list[ProviderResult]:
+    """Ask every provider at once; serve repeat lookups from Redis.
+
+    A bulk import passes the same `paused` set for all its indicators. A provider that says it is
+    out of free requests is added to it, and is not asked again while its name is there.
+    """
 
     async def one(provider: Provider) -> ProviderResult:
         key = f"threatlens:enrich:{provider.name}:{ioc.type}:{ioc.value}"
@@ -27,7 +33,12 @@ async def enrich(ioc: IOC, providers: list[Provider], cache: Redis, ttl: int) ->
         if hit:
             return ProviderResult.model_validate_json(hit).model_copy(update={"cached": True})
 
+        if paused and provider.name in paused:
+            return ProviderResult(provider=provider.name, status="rate_limited", reason="out of free requests for now")
+
         result = await provider.lookup(ioc)
+        if result.status == "rate_limited" and paused is not None:
+            paused.add(provider.name)
         if result.status in _CACHEABLE:
             try:
                 await cache.set(key, result.model_dump_json(), ex=ttl)

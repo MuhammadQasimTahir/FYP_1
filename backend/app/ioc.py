@@ -17,6 +17,7 @@ class IOCType(StrEnum):
     MD5 = "md5"
     SHA1 = "sha1"
     SHA256 = "sha256"
+    EMAIL = "email"
 
 
 HASH_TYPES = frozenset({IOCType.MD5, IOCType.SHA1, IOCType.SHA256})
@@ -33,6 +34,10 @@ class InvalidIOC(ValueError):
     pass
 
 
+class UnrecognisedIOC(InvalidIOC):
+    """The text does not look like any kind of indicator."""
+
+
 # PostgreSQL cannot index a value over about 2,700 bytes, and indicators.value has this same limit.
 # Bytes are not letters: an English letter takes 1, an Urdu or Arabic one 2 and a Chinese one 3.
 MAX_IOC_BYTES = 2048
@@ -45,16 +50,22 @@ _DOMAIN = re.compile(
     r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$"
 )
 
+_EMAIL_NAME = re.compile(r"^(?!\.)(?!.*\.\.)[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}(?<!\.)$", re.IGNORECASE)
+_LIKE_IPV4 = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+
 # Names that only mean something inside a private network. A host with no dot at all is treated the same way.
-_INTERNAL_SUFFIXES = (".local", ".localhost", ".localdomain", ".internal", ".intranet", ".lan", ".corp", ".home", ".home.arpa")
+INTERNAL_SUFFIXES = (".local", ".localhost", ".localdomain", ".internal", ".intranet", ".lan", ".corp", ".home", ".home.arpa")
 
 
 def refang(text: str) -> str:
-    """Undo the usual defanging analysts apply: hxxp://, [.], (.), [dot], [:]."""
+    """Undo the usual defanging analysts apply: hxxp://, [.], (.), [dot], [:], [@], [at]."""
     text = text.strip()
     text = re.sub(r"^hxxp", "http", text, flags=re.IGNORECASE)
-    text = re.sub(r"\[\.\]|\(\.\)|\{\.\}|\[dot\]", ".", text, flags=re.IGNORECASE)
-    return text.replace("[://]", "://").replace("[:]", ":")
+    text = re.sub(r"\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)", ".", text, flags=re.IGNORECASE)
+    text = text.replace("[://]", "://").replace("[:]", ":")
+    if "://" not in text:
+        text = re.sub(r"\[@\]|\(@\)|\[at\]|\(at\)", "@", text, flags=re.IGNORECASE)
+    return text
 
 
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -89,7 +100,7 @@ def _check_url_host(url: str) -> None:
             raise InvalidIOC(f"this URL points to {ip}, a private or reserved address, so it was not sent to any threat feed")
     elif not host or ":" in host or host.rpartition(".")[2].isdigit():
         raise InvalidIOC("this URL does not have a valid host")
-    elif "." not in host or host.endswith(_INTERNAL_SUFFIXES):
+    elif "." not in host or host.endswith(INTERNAL_SUFFIXES):
         raise InvalidIOC(f"this URL points to {host}, an internal host name, so it was not sent to any threat feed")
 
 
@@ -121,10 +132,15 @@ def parse_ioc(raw: str) -> IOC:
     if len(text) in _HASH_BY_LENGTH and _HEX.match(text):
         return IOC(text.lower(), _HASH_BY_LENGTH[len(text)])
 
-    domain = text.lower().rstrip(".")
-    if _DOMAIN.match(domain):
-        if domain.endswith(_INTERNAL_SUFFIXES):
-            raise InvalidIOC(f"{domain} is an internal host name, so it was not sent to any threat feed")
-        return IOC(domain, IOCType.DOMAIN)
+    if _LIKE_IPV4.match(text):
+        raise InvalidIOC(f"{text} is not a valid IPv4 address (each part must be 0 to 255, with no extra zeros in front)")
 
-    raise InvalidIOC(f"could not tell what kind of indicator {raw!r} is (expected an IP, domain, URL or MD5/SHA1/SHA256 hash)")
+    name, at, host = text.rpartition("@")
+    domain = host.lower().rstrip(".")
+    if _DOMAIN.match(domain) and (not at or _EMAIL_NAME.match(name)):
+        if domain.endswith(INTERNAL_SUFFIXES):
+            raise InvalidIOC(f"{domain} is an internal host name, so it was not sent to any threat feed")
+        # Only the domain is lower-cased: the part before the @ belongs to the mail server's own rules.
+        return IOC(f"{name}@{domain}", IOCType.EMAIL) if at else IOC(domain, IOCType.DOMAIN)
+
+    raise UnrecognisedIOC(f"could not tell what kind of indicator {raw!r} is (expected an IP, domain, URL, email address or MD5/SHA1/SHA256 hash)")
