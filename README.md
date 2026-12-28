@@ -42,7 +42,7 @@ Interactive API docs: http://localhost:8000/docs
 | AlienVault OTX | IPs, domains, URLs, hashes | free with an account | otx.alienvault.com → sign up → Settings → API key |
 | URLScan.io | domains, URLs, IPs | limits per minute, hour and day; see yours at urlscan.io/user/quotas | urlscan.io → sign up → Settings & API |
 | ipinfo.io | IPs only | IPinfo Lite: unlimited | ipinfo.io → sign up → Token |
-| Shodan | IPv4 only | InternetDB: free for non-commercial use, updated weekly | no key needed |
+| Shodan | IPs only | InternetDB: free for non-commercial use, updated weekly | no key needed |
 | WHOIS | domains, IPs | rdap.org: 10 requests in 10 seconds | no key needed |
 
 Keys live in `.env`, which git ignores. Never commit them. The names are in `.env.example`.
@@ -51,7 +51,7 @@ Limits and terms were last checked on 28 December 2026.
 
 - **Shodan:** host lookups in the main API need a paid Membership, so we use the free InternetDB service. It gives open ports and possible CVEs, guessed from software versions. It must not be used in a product that is sold.
 - **WHOIS:** we use RDAP, which replaced WHOIS and answers in JSON. rdap.org sends each request on to the right registry. Some country registries have no RDAP service; their domains show as "Not applicable". For `mail.example.co.uk` the registry is asked about `example.co.uk`.
-- **URLScan.io:** we only search scans that already exist, and never submit a new one, because a public scan would show everyone what we are investigating.
+- **URLScan.io:** we only search scans that already exist, and never submit a new one, because a public scan would show everyone what we are investigating. A free account can only search the last 30 days.
 - **ipinfo.io:** the free data has a CC BY-SA 4.0 licence, so the app shows a credit to IPinfo. Keep it.
 
 ## Frontend

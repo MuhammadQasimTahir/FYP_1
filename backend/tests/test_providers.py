@@ -42,11 +42,11 @@ def test_shodan_lists_ports_and_vulnerabilities_without_a_score(ask, api):
     assert api["shodan"].calls.last.request.url.path == f"/{IP}"
 
 
-@pytest.mark.parametrize("ioc", ["2001:4860:4860::8888", "example.com", "a" * 64])
+@pytest.mark.parametrize("ioc", ["example.com", "a" * 64])
 def test_shodan_and_ipinfo_are_only_asked_about_addresses_they_cover(ask, api, ioc):
     assert ask(ioc, "shodan")["status"] == "unsupported"
     assert not api["shodan"].called
-    assert api["ipinfo"].called is (":" in ioc)
+    assert not api["ipinfo"].called
 
 
 # ---- ipinfo.io -----------------------------------------------------------------
@@ -112,12 +112,21 @@ def test_whois_asks_the_registry_about_the_registered_name(ask, api):
 
 
 def test_whois_ip_gives_the_network_owner(ask, api):
-    body = {"name": "TOR-NET", "startAddress": "185.220.101.0", "endAddress": "185.220.101.255", "country": "de", "events": []}
+    body = {
+        "name": "TOR-NET",
+        "startAddress": "185.220.101.0",
+        "endAddress": "185.220.101.255",
+        "country": "de",
+        "entities": [
+            {"roles": ["registrant"], "vcardArray": ["vcard", [["kind", {}, "text", kind], ["fn", {}, "text", name]]]}
+            for kind, name in [("individual", "TOR-MNT"), ("org", "Tor Friends e.V."), ("individual", "OTHER-MNT")]
+        ],
+    }
     redirect_to_registry(api, f"/ip/{IP}", json=body)
 
     result = ask(IP, "whois")
 
-    assert result["reason"] == "network registered to TOR-NET"
+    assert result["reason"] == "network registered to Tor Friends e.V."
     assert (result["data"]["country"], result["data"]["address_range"]) == ("DE", "185.220.101.0 - 185.220.101.255")
 
 
@@ -151,7 +160,7 @@ def scan(scan_id, url="https://evil.example.com/login"):
 
 def with_scans(api, *verdicts):
     """Scans, newest first, with these verdicts from urlscan.io. None is a scan that was deleted."""
-    api["search"].respond(json={"results": [scan(i) for i in range(1, len(verdicts) + 1)], "total": 41})
+    api["search"].respond(json={"results": [scan(i) for i in range(1, len(verdicts) + 1)], "total": 41, "search_date_limit_days": 30})
     for i, verdict in enumerate(verdicts, 1):
         route = api.get(f"{URLSCAN}/result/{i}/")
         if verdict is None:
@@ -184,15 +193,18 @@ def test_urlscan_no_malicious_verdict_is_not_called_clean(ask, api):
     result = ask("example.com", "urlscan")
 
     assert (result["status"], result["score"], result["label"]) == ("ok", None, "unknown")
-    assert result["reason"] == "41 public scans; the only scan read had no malicious verdict"
+    assert result["reason"] == "41 public scans in the last 30 days; the only scan read had no malicious verdict"
 
 
 def test_urlscan_does_not_score_an_ip_for_the_sites_on_it(ask, api):
-    with_scans(api, PHISHING)
+    with_scans(api, PHISHING, PHISHING)
 
     result = ask(IP, "urlscan")
 
-    assert (result["score"], result["data"]["pages"][0]["url"]) == (None, "https://evil.example.com/login")
+    assert result["score"] is None
+    # The same page was scanned twice, so only its newest scan is listed.
+    pages = [(p["url"], p["scanned_at"][:10]) for p in result["data"]["pages"]]
+    assert pages == [("https://evil.example.com/login", "2026-12-01")]
     assert not any("/result/" in str(call.request.url) for call in api.calls)
 
 

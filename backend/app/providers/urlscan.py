@@ -17,7 +17,7 @@ class URLScan(Provider):
     """urlscan.io: what others saw when they scanned a page. Needs a free API key.
 
     It only searches existing public scans. It never submits a new one, because a public scan would
-    show everyone what we are investigating.
+    show everyone what we are investigating. A free account can only search the last 30 days.
     """
 
     name = "urlscan"
@@ -31,25 +31,26 @@ class URLScan(Provider):
                 "/search", params={"q": _query(ioc), "size": _PAGES_LISTED if is_ip else _SCANS_READ}
             )
             scans = found["results"]
-            total = found.get("total", len(scans))
+            total = _count(found.get("total", len(scans)), found.get("search_date_limit_days"))
             if not scans:
                 raise NotFound
             if is_ip:
                 # One address can host thousands of unrelated sites, so a bad page on it does not
                 # make the address bad. List the pages and give no score.
-                data = {"scan_count": total, "pages": [_page(s) for s in scans]}
-                return self._result("ok", reason=f"hosted a page in {_count(total)}; not scored for IP addresses", data=data)
+                newest = {(s.get("page") or {}).get("url"): _page(s) for s in reversed(scans)}
+                data = {"scans": total, "pages": list(newest.values())[::-1]}
+                return self._result("ok", reason=f"hosted a page in {total}; not scored for IP addresses", data=data)
             results = await asyncio.gather(*(self._result_of(s["_id"]) for s in scans))
 
         pages = [_page(scan) | _verdict(result) for scan, result in zip(scans, results, strict=True) if result]
-        data = {"scan_count": total, "pages": pages}
+        data = {"scans": total, "pages": pages}
         if not pages:
-            return self._result("ok", reason=f"{_count(total)}, but no verdict could be read", data=data)
+            return self._result("ok", reason=f"{total}, but no verdict could be read", data=data)
         worst = max(pages, key=lambda p: p["score"])
         looked_at = "the only scan" if len(pages) == 1 else f"the newest {len(pages)} scans"
         if worst["score"] <= 0:
             # No verdict is not proof that a page is safe, so there is no score.
-            return self._result("ok", reason=f"{_count(total)}; {looked_at} read had no malicious verdict", data=data)
+            return self._result("ok", reason=f"{total}; {looked_at} read had no malicious verdict", data=data)
         kinds = f" ({', '.join(worst['categories'])})" if worst["categories"] else ""
         word = "malicious" if worst["score"] >= MALICIOUS_AT else "possibly malicious"
         when = f" on {worst['scanned_at'][:10]}" if worst["scanned_at"] else ""
@@ -99,5 +100,6 @@ def _verdict(result: dict[str, Any]) -> dict[str, Any]:
     return {"score": score, "categories": verdict.get("categories") or [], "brands": brands}
 
 
-def _count(total: int) -> str:
-    return "1 public scan" if total == 1 else f"{total:,} public scans"
+def _count(total: int, days: int | None) -> str:
+    scans = "1 public scan" if total == 1 else f"{total:,} public scans"
+    return f"{scans} in the last {days} days" if days else scans

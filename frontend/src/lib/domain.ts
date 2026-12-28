@@ -172,7 +172,7 @@ export const PROVIDER_META: Record<string, ProviderMeta> = {
     name: 'URLScan.io',
     initials: 'US',
     covers: 'Domains and URLs. For IPs, lists the pages on them',
-    freeTier: 'Free with an account. Limits per minute, hour and day',
+    freeTier: 'Free with an account: scans of the last 30 days',
     signup: 'urlscan.io → sign up → Settings & API',
     envVar: 'URLSCAN_API_KEY',
     ipOnly: false,
@@ -180,11 +180,11 @@ export const PROVIDER_META: Record<string, ProviderMeta> = {
   shodan: {
     name: 'Shodan',
     initials: 'SH',
-    covers: 'IPv4 only: open ports and known vulnerabilities. No score',
+    covers: 'IP addresses only: open ports and known vulnerabilities. No score',
     freeTier: 'InternetDB: free for non-commercial use, updated weekly',
     signup: 'no key needed',
     envVar: null,
-    ipOnly: false,
+    ipOnly: true,
   },
   whois: {
     name: 'WHOIS',

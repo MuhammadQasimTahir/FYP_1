@@ -1,4 +1,4 @@
-from app.ioc import IOC, IOCType
+from app.ioc import IOC, IP_TYPES
 from app.providers.base import Provider
 from app.schemas import ProviderResult
 
@@ -6,14 +6,14 @@ _MAX_LISTED = 20
 
 
 class Shodan(Provider):
-    """Shodan InternetDB: open ports and known CVEs of an IPv4 address, updated weekly.
+    """Shodan InternetDB: open ports and known CVEs of an IP address, updated weekly.
 
     It is free for non-commercial use and needs no key. Shodan's main API has more detail, but its
     host lookups need a paid Membership. This is background information, so it never gives a score.
     """
 
     name = "shodan"
-    supports = frozenset({IOCType.IPV4})
+    supports = IP_TYPES
     needs_key = False
     base_url = "https://internetdb.shodan.io"
 

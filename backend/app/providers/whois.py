@@ -93,11 +93,12 @@ def _event(body: dict[str, Any], action: str) -> str | None:
 
 
 def _entity_name(body: dict[str, Any], role: str) -> str | None:
-    """The full name ("fn") on the contact card of the first entity with this role."""
+    """The full name ("fn") on the contact card of the entity with this role."""
+    names = []
     for entity in body.get("entities") or []:
         if role in (entity.get("roles") or []):
-            card = entity.get("vcardArray") or ["vcard", []]
-            for field in card[1]:
-                if field[0] == "fn" and isinstance(field[3], str) and field[3]:
-                    return field[3]
-    return None
+            card = {field[0]: field[3] for part in (entity.get("vcardArray") or [])[1:] for field in part}
+            if isinstance(card.get("fn"), str) and card["fn"]:
+                names.append((card.get("kind") == "org", card["fn"]))
+    # RIPE also lists its account names (ARTIKEL10-MNT) as registrants. The organisation is the useful one.
+    return max(names, key=lambda n: n[0])[1] if names else None
