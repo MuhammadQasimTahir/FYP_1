@@ -240,11 +240,21 @@ def test_rejects_bad_indicators(make_client, api):
     assert not api.calls
 
 
-@pytest.mark.parametrize("url", ["http://10.0.0.5/admin", "http://localhost/", "http://evil.example.com/a\0b"])
-def test_unsafe_urls_are_refused_before_any_provider_is_called(make_client, api, url):
+@pytest.mark.parametrize("url", ["http://10.0.0.5/admin", "http://localhost/", "db.corp.local", "http://evil.example.com/a\0b"])
+def test_unsafe_indicators_are_refused_before_any_provider_is_called(make_client, api, url):
     resp = make_client().post("/api/v1/lookup", json={"ioc": url})
 
     assert resp.status_code == 422
+    assert not api.calls
+
+
+def test_broken_unicode_is_a_bad_request(make_client, api):
+    resp = make_client().post(
+        "/api/v1/lookup", content=r'{"ioc": "http://evil.example.com/\ud800"}', headers={"Content-Type": "application/json"}
+    )
+
+    assert resp.status_code == 422
+    assert resp.json()["detail"][0]["loc"] == ["body", "ioc"]
     assert not api.calls
 
 

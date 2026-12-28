@@ -112,7 +112,7 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
 
 `GET /api/v1/lookups/{id}` returns a stored lookup, or 404 if there is none with that id.
 
-Private and reserved addresses are refused with a 422 and never sent to a provider. The same goes for a URL whose host is a private address or an internal name (`http://10.0.0.5/`, `http://localhost/`, `http://intranet.corp/`). Only the host is checked, not the rest of the URL.
+Private and reserved addresses are refused with a 422 and never sent to a provider. The same goes for internal names (`db.corp.local`) and for a URL whose host is a private address or an internal name (`http://10.0.0.5/`, `http://localhost/`). Only a URL's host is checked, not the rest of it.
 
 Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), or `error` (the call failed; the other providers still answer).
 

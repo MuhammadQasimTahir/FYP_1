@@ -114,6 +114,8 @@ def parse_ioc(raw: str) -> IOC:
 
     domain = text.lower().rstrip(".")
     if _DOMAIN.match(domain):
+        if domain.endswith(_INTERNAL_SUFFIXES):
+            raise InvalidIOC(f"{domain} is an internal host name, so it was not sent to any threat feed")
         return IOC(domain, IOCType.DOMAIN)
 
     raise InvalidIOC(f"could not tell what kind of indicator {raw!r} is (expected an IP, domain, URL or MD5/SHA1/SHA256 hash)")

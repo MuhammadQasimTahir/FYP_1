@@ -1,6 +1,6 @@
 import pytest
 
-from app.ioc import InvalidIOC, IOCType, parse_ioc
+from app.ioc import IOC, InvalidIOC, IOCType, parse_ioc
 
 
 @pytest.mark.parametrize(
@@ -64,6 +64,17 @@ def test_rejects_urls_with_a_private_address(raw):
 def test_rejects_urls_with_an_internal_host(raw):
     with pytest.raises(InvalidIOC, match="internal host name"):
         parse_ioc(raw)
+
+
+@pytest.mark.parametrize("raw", ["db.corp.local", "Wiki[.]Corp", "printer.lan.", "app.internal", "nas.home.arpa"])
+def test_rejects_internal_domains(raw):
+    with pytest.raises(InvalidIOC, match="internal host name"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize("raw", ["corp.example.com", "local.example.org", "notlocal.com", "mycorp.net"])
+def test_keeps_public_domains_that_look_internal(raw):
+    assert parse_ioc(raw) == IOC(raw, IOCType.DOMAIN)
 
 
 @pytest.mark.parametrize("raw", ["http://user@/x", "http://[::zz]/", "http://10.0.0.08/", "http://::1/"])
