@@ -12,8 +12,8 @@ const STEPS = [
   },
   {
     icon: Layers,
-    title: 'Every source is asked at once',
-    text: 'Seven threat intelligence services, in parallel. Repeat lookups come from the cache.',
+    title: 'Every source is checked at once',
+    text: 'Seven threat intelligence services, and the reports in our own OSINT feed. Repeat answers from the services come from the cache.',
   },
   {
     icon: ShieldCheck,

@@ -33,7 +33,7 @@ class RateLimited(SourceError):
 class Entry:
     """One report from a source, already cleaned."""
 
-    title: str
+    title: str  # "what it is: the indicator or file". Lookups show the part before the first ": "
     url: str  # the source's own page about it, never the malicious address
     body: str
     published_at: datetime | None = None
@@ -159,6 +159,11 @@ def parse_time(value: str | None) -> datetime | None:
     time = datetime.fromisoformat(value.removesuffix("UTC").strip())
     time = time.replace(tzinfo=UTC) if time.tzinfo is None else time.astimezone(UTC)
     return min(time, datetime.now(UTC))
+
+
+def as_utc(time: datetime | None) -> datetime | None:
+    """PostgreSQL gives times with their zone. SQLite, used by the tests, drops it."""
+    return time.replace(tzinfo=UTC) if time and time.tzinfo is None else time
 
 
 def find_iocs(*values: str) -> tuple[IOC, ...]:

@@ -3,6 +3,7 @@ import * as m from 'motion/react-m'
 import { GlassCard } from '@/components/glass/GlassCard'
 import type { LookupResponse } from '@/lib/api'
 
+import { OsintReports } from './OsintReports'
 import { ProviderCard } from './ProviderCard'
 import { ReasonsTimeline } from './ReasonsTimeline'
 import { ResultActions } from './ResultActions'
@@ -54,6 +55,12 @@ export function LookupResult({
       <m.div variants={item}>
         <ResultBanner result={result} onRerun={rerun} />
       </m.div>
+
+      {result.osint.length > 0 ? (
+        <m.section variants={item} aria-labelledby="osint-heading">
+          <OsintReports reports={result.osint} />
+        </m.section>
+      ) : null}
 
       <section aria-labelledby="sources-heading" className="space-y-3">
         <m.h2

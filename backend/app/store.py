@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import models as m
 from app.db import Base, Lookup
 from app.ioc import IOC
+from app.osint.reports import find_reports
 from app.schemas import LookupResponse, ProviderResult
 from app.scoring import Label, combine
 
@@ -25,7 +26,7 @@ _STATUS = {
 }
 
 # assessments.model_version until Module 4's severity scorer replaces app/scoring.py.
-_RULES_VERSION = "placeholder-rules-1"
+_RULES_VERSION = "placeholder-rules-2"
 
 
 async def save_batch(
@@ -80,8 +81,9 @@ async def save_indicators(
 async def save_result(
     session: AsyncSession, batch_id: UUID, ioc_id: UUID, ioc: IOC, results: list[ProviderResult], cache_ttl: int
 ) -> LookupResponse:
-    """Save what the providers said about one indicator of a batch, and our verdict on it."""
-    verdict, score, reasons = combine(results)
+    """Save what the providers and our own OSINT feed say about one indicator of a batch, and our verdict on it."""
+    reports = await find_reports(session, ioc)
+    verdict, score, reasons = combine(results, reports)
     lookup = Lookup(ioc=ioc.value, ioc_type=ioc.type, verdict=verdict, score=score)
     session.add(lookup)
     await session.flush()
@@ -93,6 +95,7 @@ async def save_result(
         score=score,
         reasons=reasons,
         providers=results,
+        osint=reports,
         created_at=lookup.created_at,
     )
     lookup.result = response.model_dump(mode="json")

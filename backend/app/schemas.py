@@ -28,6 +28,20 @@ class ProviderResult(BaseModel):
         return label_for(self.score)
 
 
+class OsintReport(BaseModel):
+    """What one source in our own OSINT feed says about an indicator."""
+
+    source: str
+    what: str  # what it was reported as, such as "Cobalt Strike, control server"
+    count: int  # how many times this source reported it as this, for example once for each port
+    url: str  # the source's page about the newest of these reports
+    reported_at: datetime  # when the newest was published, or collected if the source gives no date
+
+    @property
+    def reason(self) -> str:
+        return f"reported by {self.source} as: {self.what}" + (f" ({self.count} reports)" if self.count > 1 else "")
+
+
 class LookupRequest(BaseModel):
     ioc: str = Field(min_length=1, max_length=2048, examples=["185.220.101.1"])
 
@@ -40,6 +54,8 @@ class LookupResponse(BaseModel):
     score: int | None
     reasons: list[str]
     providers: list[ProviderResult]
+    # Empty when the indicator is not in our feed, and for lookups saved before the feed was checked.
+    osint: list[OsintReport] = Field(default_factory=list)
     created_at: datetime
 
 

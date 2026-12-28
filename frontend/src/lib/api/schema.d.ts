@@ -92,7 +92,7 @@ export interface paths {
         put?: never;
         /**
          * Lookup
-         * @description Enrich one indicator across all seven services and return a verdict.
+         * @description Enrich one indicator across all seven services and our own OSINT feed, and return a verdict.
          */
         post: operations["lookup_api_v1_lookup_post"];
         delete?: never;
@@ -365,6 +365,8 @@ export interface components {
             reasons: string[];
             /** Providers */
             providers: components["schemas"]["ProviderResult"][];
+            /** Osint */
+            osint?: components["schemas"]["OsintReport"][];
             /**
              * Created At
              * Format: date-time
@@ -415,6 +417,25 @@ export interface components {
             items: components["schemas"]["OsintItemOut"][];
             /** Next */
             next: string | null;
+        };
+        /**
+         * OsintReport
+         * @description What one source in our own OSINT feed says about an indicator.
+         */
+        OsintReport: {
+            /** Source */
+            source: string;
+            /** What */
+            what: string;
+            /** Count */
+            count: number;
+            /** Url */
+            url: string;
+            /**
+             * Reported At
+             * Format: date-time
+             */
+            reported_at: string;
         };
         /** OsintSourceStatus */
         OsintSourceStatus: {
