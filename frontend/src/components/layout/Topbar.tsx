@@ -30,7 +30,7 @@ export function Topbar({ children }: TopbarProps) {
   const openMobileNav = useUiStore((s) => s.setMobileNavOpen)
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-glass-border bg-ink-950/60 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-glass-border bg-ink-900/95 px-4 backdrop-blur-xl sm:px-6">
       <button
         type="button"
         onClick={() => openMobileNav(true)}

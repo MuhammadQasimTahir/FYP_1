@@ -29,7 +29,7 @@ export function VerdictBadge({ verdict, size = 'md', className }: VerdictBadgePr
     <span
       role="img"
       aria-label={`Verdict: ${meta.label}`}
-      className={cn(badge({ size }), meta.text, meta.border, meta.bg, size === 'lg' && meta.glow, className)}
+      className={cn(badge({ size }), meta.text, meta.border, meta.bg, className)}
     >
       <Icon aria-hidden />
       <span aria-hidden>{meta.label}</span>

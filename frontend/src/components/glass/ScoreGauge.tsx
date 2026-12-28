@@ -57,7 +57,7 @@ export function ScoreGauge({ score, verdict, size = 176, className }: ScoreGauge
         <path
           d={arc}
           fill="none"
-          stroke="rgb(204 204 255 / 0.10)"
+          stroke="var(--color-glass-strong)"
           strokeWidth={stroke}
           strokeLinecap="round"
         />

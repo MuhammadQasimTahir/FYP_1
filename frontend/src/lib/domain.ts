@@ -63,7 +63,6 @@ export interface VerdictMeta {
   border: string
   bg: string
   fill: string
-  glow: string
 }
 
 /** Verdict colours are only for verdict badges, gauges and score bars. */
@@ -75,9 +74,8 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
     color: 'var(--color-malicious)',
     text: 'text-malicious',
     border: 'border-malicious/45',
-    bg: 'bg-malicious/8',
+    bg: 'bg-malicious/16',
     fill: 'bg-malicious',
-    glow: 'shadow-glow-malicious',
   },
   suspicious: {
     label: 'Suspicious',
@@ -86,9 +84,8 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
     color: 'var(--color-suspicious)',
     text: 'text-suspicious',
     border: 'border-suspicious/45',
-    bg: 'bg-suspicious/8',
+    bg: 'bg-suspicious/16',
     fill: 'bg-suspicious',
-    glow: 'shadow-glow-suspicious',
   },
   clean: {
     label: 'Clean',
@@ -97,9 +94,8 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
     color: 'var(--color-clean)',
     text: 'text-clean',
     border: 'border-clean/45',
-    bg: 'bg-clean/8',
+    bg: 'bg-clean/16',
     fill: 'bg-clean',
-    glow: 'shadow-glow-clean',
   },
   unknown: {
     label: 'Unknown',
@@ -108,9 +104,8 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
     color: 'var(--color-unknown)',
     text: 'text-unknown',
     border: 'border-unknown/40',
-    bg: 'bg-unknown/8',
+    bg: 'bg-unknown/16',
     fill: 'bg-unknown',
-    glow: 'shadow-glow-unknown',
   },
 }
 
@@ -232,14 +227,15 @@ export const EXAMPLE_IOCS = [
 
 /** Colours for charts, so every future chart matches the theme. */
 export const chartPalette = {
-  brand: ['#CCCCFF', '#A3A3D6', '#5C5C99', '#3D3D80', '#292966'],
+  brand: ['#3DE8BC', '#00D9A3', '#00A87C', '#0A8567', '#0F5A4B'],
   verdict: {
     malicious: '#FF5C7A',
     suspicious: '#FFB454',
-    clean: '#4ADE9F',
-    unknown: '#A3A3D6',
+    clean: '#00D9A3',
+    unknown: '#8595A6',
   } satisfies Record<Verdict, string>,
-  grid: 'rgba(204, 204, 255, 0.10)',
-  axis: '#7C7CB0',
-  tooltipBg: '#10102E',
+  grid: '#22354D',
+  axis: '#8595A6',
+  text: '#E6EDF3',
+  tooltipBg: '#0D1B2A',
 } as const

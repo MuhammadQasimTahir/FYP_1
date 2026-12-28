@@ -1,11 +1,11 @@
 /*
   ThreatLens design tokens.
 
-  Three fixed brand colours (#CCCCFF, #5C5C99, #292966). Every other colour is a tint,
-  shade or alpha of them, plus the four verdict colours, which are only for verdict
-  badges, gauges and score bars. Tailwind's default palette is removed so nothing
-  outside this set can slip in. Everything is a CSS variable, so a light theme can
-  later override these values in one place.
+  The palette is the one in the Deliverable 4 prototype: navy surfaces, a teal accent,
+  blue for indicator types, and the verdict colours, which are only for verdict badges,
+  gauges, score bars and status dots. Tailwind's default palette is removed so nothing
+  outside this set can slip in. Everything is a CSS variable, so a light theme can later
+  override these values in one place.
 */
 @import 'tailwindcss';
 
@@ -13,46 +13,52 @@
   --color-*: initial;
   --color-white: #ffffff;
 
-  /* Surfaces */
-  --color-ink-950: #0a0a1f;
-  --color-ink-900: #10102e;
+  /* Surfaces: page, then sidebar and top bar, then cards */
+  --color-ink-950: #0b1622;
+  --color-ink-900: #0d1b2a;
+  --color-panel: #132235;
 
-  /* Brand scale */
-  --color-brand-900: #292966;
-  --color-brand-700: #3d3d80;
-  --color-brand-500: #5c5c99;
-  --color-brand-300: #a3a3d6;
-  --color-brand-200: #ccccff;
+  /* Accent scale. on-brand is the text colour on a solid brand-300 fill. */
+  --color-brand-700: #0f5a4b;
+  --color-brand-500: #00a87c;
+  --color-brand-300: #00d9a3;
+  --color-brand-200: #3de8bc;
+  --color-on-brand: #03241b;
+  /* Opaque 12% accent on a card, for tiles that sit on top of a line. */
+  --color-brand-tint: #113842;
 
-  /* Text. #5C5C99 is too dim for text on dark backgrounds; use it for borders and icons. */
-  --color-fg: #ccccff;
-  --color-fg-secondary: #a3a3d6;
-  --color-fg-muted: #7c7cb0;
+  /* Indicator types */
+  --color-info: #6cb4ff;
+  --text-color-info: #8cc8ff;
 
-  /* Glass */
-  --color-glass: rgb(204 204 255 / 0.06);
-  --color-glass-strong: rgb(204 204 255 / 0.1);
-  --color-glass-border: rgb(204 204 255 / 0.14);
-  --color-glass-border-hover: rgb(204 204 255 / 0.28);
+  /* Text */
+  --color-heading: #f2f6fa;
+  --color-fg: #e6edf3;
+  --color-fg-secondary: #a9b6c4;
+  --color-fg-muted: #8595a6;
 
-  /* Verdict semantics: badges, gauges and score bars only. */
+  /* Fills and borders on top of a surface */
+  --color-glass: #182a40;
+  --color-glass-strong: #22354d;
+  --color-glass-border: #22354d;
+  --color-glass-border-hover: #2b415c;
+
+  /* Verdict semantics. The text shades are lighter so small labels stay readable. */
   --color-malicious: #ff5c7a;
   --color-suspicious: #ffb454;
-  --color-clean: #4ade9f;
-  --color-unknown: #a3a3d6;
+  --color-clean: #00d9a3;
+  --color-unknown: #8595a6;
+  --text-color-malicious: #ff8fa3;
+  --text-color-suspicious: #ffc877;
+  --text-color-clean: #3de8bc;
+  --text-color-unknown: #a9b6c4;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-glass: inset 0 1px 0 0 rgb(204 204 255 / 0.08), 0 8px 32px rgb(10 10 31 / 0.55);
-  --shadow-glow: 0 0 0 1px rgb(204 204 255 / 0.18), 0 10px 40px rgb(92 92 153 / 0.35);
-  --shadow-glow-malicious: 0 0 28px rgb(255 92 122 / 0.32);
-  --shadow-glow-suspicious: 0 0 28px rgb(255 180 84 / 0.28);
-  --shadow-glow-clean: 0 0 28px rgb(74 222 159 / 0.26);
-  --shadow-glow-unknown: 0 0 28px rgb(163 163 214 / 0.22);
+  --shadow-glass: 0 8px 32px rgb(5 11 18 / 0.45);
+  --shadow-glow: 0 0 0 1px rgb(0 217 163 / 0.35);
 
-  --animate-drift-a: drift-a 38s ease-in-out infinite alternate;
-  --animate-drift-b: drift-b 46s ease-in-out infinite alternate;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-scan: scan 2.4s ease-in-out infinite;
   --animate-radar: radar 2.6s linear infinite;
@@ -110,22 +116,6 @@
     }
   }
 
-  @keyframes drift-a {
-    from {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-    to {
-      transform: translate3d(9vw, 7vh, 0) scale(1.18);
-    }
-  }
-  @keyframes drift-b {
-    from {
-      transform: translate3d(0, 0, 0) scale(1.1);
-    }
-    to {
-      transform: translate3d(-8vw, -6vh, 0) scale(0.95);
-    }
-  }
   @keyframes shimmer {
     from {
       background-position: 200% 0;
@@ -175,56 +165,26 @@
   }
 }
 
-/* Gradients are not colour utilities, so they live as plain variables. */
-:root {
-  --gradient-brand: linear-gradient(135deg, #5c5c99, #292966);
-  --gradient-glow: radial-gradient(circle at 30% 0%, rgb(204 204 255 / 0.18), transparent 60%);
-  --gradient-accent-text: linear-gradient(90deg, #ffffff, #ccccff 60%, #5c5c99);
-  --glass-fallback: rgb(22 22 56 / 0.94);
-}
-
-/* Translucent panel. Use glass-flat for panels nested inside another glass panel,
-   so blur layers do not stack and scrolling stays smooth. */
+/* Card surface. */
 @utility glass {
-  background-color: var(--color-glass);
+  background-color: var(--color-panel);
   border: 1px solid var(--color-glass-border);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: var(--shadow-glass);
-
-  @supports not (backdrop-filter: blur(1px)) {
-    background-color: var(--glass-fallback);
-  }
 }
 
+/* Panel or control nested inside a card. */
 @utility glass-flat {
   background-color: var(--color-glass);
   border: 1px solid var(--color-glass-border);
-  /* A nested panel is lighter, so muted text steps up to a lighter brand tint to keep 4.5:1 contrast. */
-  --color-fg-muted: #8f8fc2;
-}
-
-@utility bg-brand-gradient {
-  background-image: var(--gradient-brand);
-}
-
-@utility bg-glow {
-  background-image: var(--gradient-glow);
-}
-
-@utility text-gradient-accent {
-  background-image: var(--gradient-accent-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  /* A nested panel is lighter, so muted text steps up to keep 4.5:1 contrast. */
+  --color-fg-muted: #93a3b4;
 }
 
 @utility skeleton-shimmer {
   background-image: linear-gradient(
     90deg,
-    rgb(204 204 255 / 0.04) 0%,
-    rgb(204 204 255 / 0.12) 50%,
-    rgb(204 204 255 / 0.04) 100%
+    rgb(169 182 196 / 0.05) 0%,
+    rgb(169 182 196 / 0.14) 50%,
+    rgb(169 182 196 / 0.05) 100%
   );
   background-size: 200% 100%;
 }

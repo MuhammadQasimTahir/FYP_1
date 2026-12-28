@@ -27,7 +27,7 @@ export function VerdictHero({ result, durationMs, actions }: VerdictHeroProps) {
   const cached = servedFromCache(result)
 
   return (
-    <GlassCard glow padding="none">
+    <GlassCard padding="none">
       <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:gap-10">
         <ScoreGauge score={result.score} verdict={result.verdict} className="self-center" />
         <div className="min-w-0 flex-1 space-y-4">
@@ -37,7 +37,7 @@ export function VerdictHero({ result, durationMs, actions }: VerdictHeroProps) {
           </div>
 
           <div className="glass-flat flex items-center gap-3 rounded-xl px-3 py-2.5">
-            <Badge variant="brand" className="shrink-0">
+            <Badge variant="info" className="shrink-0">
               <TypeIcon aria-hidden />
               {type.label}
             </Badge>

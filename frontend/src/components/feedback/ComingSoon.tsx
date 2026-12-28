@@ -22,7 +22,7 @@ export function ComingSoon({ module, icon: Icon, title, description, height = 32
         className="absolute inset-0 opacity-40"
         style={{
           backgroundImage:
-            'linear-gradient(rgb(204 204 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(204 204 255 / 0.06) 1px, transparent 1px)',
+            'linear-gradient(rgb(169 182 196 / 0.08) 1px, transparent 1px), linear-gradient(90deg, rgb(169 182 196 / 0.08) 1px, transparent 1px)',
           backgroundSize: '32px 32px',
           maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 75%)',
         }}

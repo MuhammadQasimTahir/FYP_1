@@ -99,7 +99,7 @@ function Radar() {
       <div className="absolute inset-x-0 top-1/2 h-px bg-brand-500/30" />
       <div
         className="absolute inset-0 rounded-full motion-safe:animate-radar"
-        style={{ background: 'conic-gradient(from 0deg, rgb(204 204 255 / 0.35), transparent 28%)' }}
+        style={{ background: 'conic-gradient(from 0deg, rgb(0 217 163 / 0.35), transparent 28%)' }}
       />
       <div className="absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full bg-brand-200 shadow-glow" />
       <span className="absolute top-[24%] left-[64%] size-1.5 rounded-full bg-brand-200 motion-safe:animate-pulse-soft" />

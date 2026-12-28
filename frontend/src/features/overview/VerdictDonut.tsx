@@ -42,10 +42,10 @@ export default function VerdictDonut({ byVerdict }: VerdictDonutProps) {
                 background: chartPalette.tooltipBg,
                 border: `1px solid ${chartPalette.grid}`,
                 borderRadius: 12,
-                color: '#CCCCFF',
+                color: chartPalette.text,
                 fontSize: 12,
               }}
-              itemStyle={{ color: '#CCCCFF' }}
+              itemStyle={{ color: chartPalette.text }}
             />
           ) : null}
         </PieChart>

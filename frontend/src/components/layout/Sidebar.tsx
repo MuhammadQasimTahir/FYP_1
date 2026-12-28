@@ -81,12 +81,12 @@ function NavItem({
               <m.span
                 layoutId="nav-active"
                 transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                className="absolute inset-0 rounded-xl border border-glass-border-hover bg-glass-strong shadow-glass"
+                className="absolute inset-0 rounded-xl bg-brand-300/12"
               >
                 <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-brand-200" />
               </m.span>
             ) : null}
-            <Icon className="relative size-[18px] shrink-0" aria-hidden />
+            <Icon className={cn('relative size-[18px] shrink-0', isActive && 'text-brand-300')} aria-hidden />
             {collapsed ? null : <span className="relative truncate">{route.title}</span>}
           </>
         )}
@@ -150,7 +150,7 @@ export function Sidebar({ footer }: { footer?: (collapsed: boolean) => ReactNode
   return (
     <aside
       className={cn(
-        'glass sticky top-0 z-30 hidden h-dvh shrink-0 flex-col rounded-none border-y-0 border-l-0 transition-[width] duration-300 ease-out lg:flex',
+        'sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-glass-border bg-ink-900 transition-[width] duration-300 ease-out lg:flex',
         collapsed ? 'w-[76px]' : 'w-[264px]',
       )}
     >

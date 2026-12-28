@@ -9,8 +9,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary:
-          'border border-brand-300/30 bg-brand-gradient text-white shadow-glow hover:border-brand-200/50 hover:brightness-115',
+        primary: 'bg-brand-300 font-semibold text-on-brand hover:bg-brand-200',
         secondary: 'glass-flat text-fg hover:border-glass-border-hover hover:bg-glass-strong',
         ghost: 'text-fg-secondary hover:bg-glass hover:text-fg',
         outline: 'border border-glass-border text-fg-secondary hover:border-glass-border-hover hover:text-fg',
