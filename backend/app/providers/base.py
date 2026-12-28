@@ -38,7 +38,8 @@ class Provider(ABC):
             code = exc.response.status_code
             hint = _STATUS_HINTS.get(code)
             log.warning("%s returned HTTP %s for %s", self.name, code, ioc.value)
-            return self._result("error", reason=f"HTTP {code}" + (f" ({hint})" if hint else ""))
+            status = "rate_limited" if code == 429 else "error"
+            return self._result(status, reason=f"HTTP {code}" + (f" ({hint})" if hint else ""))
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             log.warning("%s lookup failed for %s: %r", self.name, ioc.value, exc)
             return self._result("error", reason=type(exc).__name__)

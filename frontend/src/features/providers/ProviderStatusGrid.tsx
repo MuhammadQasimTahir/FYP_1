@@ -14,10 +14,11 @@ const SUMMARY: Record<ProviderStatus, string> = {
   not_found: 'Working. Had no record of the last indicator.',
   skipped: 'No API key configured on the server.',
   unsupported: 'Not used for the last indicator type.',
+  rate_limited: 'Out of free requests for now. It is asked again on the next lookup.',
   error: 'The last call failed. It is retried on the next lookup.',
 }
 
-const COUNT_ORDER: ProviderStatus[] = ['ok', 'not_found', 'skipped', 'unsupported', 'error']
+const COUNT_ORDER: ProviderStatus[] = ['ok', 'not_found', 'skipped', 'unsupported', 'rate_limited', 'error']
 
 export function ProviderStatusGrid({ observations }: { observations: ProviderObservation[] }) {
   return (

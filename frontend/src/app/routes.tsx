@@ -15,6 +15,7 @@ import {
 import type { ComponentType } from 'react'
 
 import { loadHistoryPage } from '@/features/history'
+import { loadBatchPage, loadImportPage } from '@/features/import'
 import { loadLookupDetailPage, loadLookupPage } from '@/features/lookup'
 import { loadOverviewPage } from '@/features/overview'
 import { loadProvidersPage } from '@/features/providers'
@@ -89,6 +90,30 @@ export const appRoutes: AppRoute[] = [
     load: loadLookupDetailPage,
   },
   {
+    id: 'bulk-import',
+    path: '/import',
+    title: 'Bulk Import',
+    description: 'Import indicators from a CSV file, a text or a STIX 2.1 file.',
+    icon: FileUp,
+    group: 'analyze',
+    module: 'M1',
+    enabled: true,
+    nav: true,
+    load: loadImportPage,
+  },
+  {
+    id: 'batch',
+    path: '/import/:id',
+    title: 'Import results',
+    description: 'The indicators of one import.',
+    icon: FileUp,
+    group: 'analyze',
+    module: 'M1',
+    enabled: true,
+    nav: false,
+    load: loadBatchPage,
+  },
+  {
     id: 'history',
     path: '/history',
     title: 'History',
@@ -111,17 +136,6 @@ export const appRoutes: AppRoute[] = [
     enabled: true,
     nav: true,
     load: loadProvidersPage,
-  },
-  {
-    id: 'bulk-import',
-    path: '/import',
-    title: 'Bulk Import',
-    description: 'CSV upload, text paste and STIX import.',
-    icon: FileUp,
-    group: 'roadmap',
-    module: 'M1',
-    enabled: false,
-    nav: true,
   },
   {
     id: 'osint',

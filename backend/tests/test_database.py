@@ -11,11 +11,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
+import fakeredis
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from fastapi.testclient import TestClient
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
@@ -23,8 +25,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app import models as m
+from app.config import Settings
 from app.db import Base
 from app.ioc import MAX_IOC_BYTES, parse_ioc
+from app.main import create_app
+from tests.conftest import wait_for_batch
 
 SERVER = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not SERVER, reason="TEST_DATABASE_URL is not set")
@@ -77,7 +82,8 @@ def test_migrations_build_exactly_the_tables_in_models(db):
     command.upgrade(ALEMBIC, "head")
 
     assert tables(db) == set(Base.metadata.tables)
-    assert len(tables(db)) == 24  # lookups, and the 26 in Deliverable 4 without its 3 user and role tables
+    # lookups, batch_indicators, and the 26 in Deliverable 4 without its 3 user and role tables
+    assert len(tables(db)) == 25
     assert on_database(db, lambda c: compare_metadata(MigrationContext.configure(c), Base.metadata)) == []
 
     # compare_metadata does not look at check rules or enum values, so compare those here.
@@ -127,6 +133,28 @@ def test_the_longest_url_we_accept_fits_in_the_database(db):
         conn.execute(Base.metadata.tables["lookups"].insert(), row)
 
     on_database(db, save)
+
+
+def test_an_import_on_postgresql(db):
+    """The same steps as in test_import.py, which runs on SQLite."""
+    command.upgrade(ALEMBIC, "head")
+    settings = Settings(_env_file=None, database_url=db)  # no API keys, so every provider is skipped
+    content = "ioc\n8.8.8.8\nevil.example.com\nbilling@example.com\n8.8.8.8\n"
+
+    with TestClient(create_app(settings, redis=fakeredis.FakeAsyncRedis(decode_responses=True))) as client:
+        assert client.post("/api/v1/lookup", json={"ioc": "8.8.8.8"}).status_code == 200
+        batches = [client.post("/api/v1/import", json={"method": "csv", "content": content}).json() for _ in range(2)]
+        for batch in batches:
+            detail = wait_for_batch(client, batch["batch_id"])
+            assert (detail["state"], detail["rejected_count"]) == ("done", 1)
+            assert [r["ioc"] for r in detail["rows"]] == ["8.8.8.8", "evil.example.com", "billing@example.com"]
+        assert len(client.get("/api/v1/batches").json()) == 2
+
+    def count(table):
+        return on_database(db, lambda c: c.execute(text(f"SELECT count(*) FROM {table}")).scalar())
+
+    assert (count("indicators"), count("submission_batches"), count("batch_indicators")) == (3, 3, 7)
+    assert (count("lookups"), count("assessments")) == (7, 7)
 
 
 def indicator(value="185.220.101.1", ioc_type=m.IndicatorType.IPV4, **extra):
@@ -207,6 +235,7 @@ def one_row_per_table():
             m.IndicatorLink(
                 source_ioc=ip.ioc_id, target_ioc=url.ioc_id, link_type=m.LinkType.SHARED_ASN, evidence={"asn": 1}
             ),
+            m.BatchIndicator(batch_id=batch.batch_id, ioc_id=ip.ioc_id, row_no=1, waiting_for=["virustotal"]),
             m.ClusterMember(cluster_id=cluster.cluster_id, ioc_id=ip.ioc_id),
             m.ReportEvidence(
                 report_id=report.report_id,

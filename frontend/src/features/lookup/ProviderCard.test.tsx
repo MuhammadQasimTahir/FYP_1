@@ -69,8 +69,13 @@ describe('ProviderCard', () => {
     expect(screen.getByText('ReadTimeout')).toBeInTheDocument()
   })
 
-  it('error: a 429 says to try again in a minute', () => {
-    renderCard({ ...otxTimeout, provider: 'virustotal', reason: 'HTTP 429 (rate limited, try again later)' })
+  it('rate limited: says to try again in a minute', () => {
+    renderCard({
+      ...otxTimeout,
+      provider: 'virustotal',
+      status: 'rate_limited',
+      reason: 'HTTP 429 (rate limited, try again later)',
+    })
     expect(screen.getByText('Rate limited, try again in a minute.')).toBeInTheDocument()
   })
 

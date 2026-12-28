@@ -6,3 +6,4 @@ sqlalchemy[asyncio]==2.0.36
 alembic==1.20.1
 asyncpg==0.30.0
 redis==5.2.1
+stix2-patterns==2.1.2

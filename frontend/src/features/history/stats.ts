@@ -48,6 +48,7 @@ export function providerObservations(entries: HistoryEntry[], window = 50): Prov
       not_found: 0,
       skipped: 0,
       unsupported: 0,
+      rate_limited: 0,
       error: 0,
     }
     let last: ProviderObservation['last'] = null

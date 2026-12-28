@@ -21,16 +21,18 @@ const URL_RE = /^(?:https?|ftp):\/\/[^\s/$.?#][^\s]*$/i
 const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
 const HEX_RE = /^[0-9a-f]+$/i
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/
+const EMAIL_NAME_RE = /^(?!\.)(?!.*\.\.)[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}(?<!\.)$/i
 const HASH_BY_LENGTH: Record<number, IocType> = { 32: 'md5', 40: 'sha1', 64: 'sha256' }
 
-/** Undo common defanging: hxxp, [.], (.), {.}, [dot], [:], [://]. */
+/** Undo common defanging: hxxp, [.], (.), {.}, [dot], [:], [://], [@], [at]. */
 export function refang(text: string): string {
-  return text
+  const plain = text
     .trim()
     .replace(/^hxxp/i, 'http')
-    .replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]/gi, '.')
+    .replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)/gi, '.')
     .replace('[://]', '://')
     .replace('[:]', ':')
+  return plain.includes('://') ? plain : plain.replace(/\[@\]|\(@\)|\[at\]|\(at\)/gi, '@')
 }
 
 function isPrivateIpv4(ip: string): boolean {
@@ -78,6 +80,11 @@ export function guessIocType(input: string): IocHint {
   if (isIpv6(refanged)) return hint('ipv6', isPrivateIpv6(refanged))
   const hashType = HASH_BY_LENGTH[refanged.length]
   if (hashType && HEX_RE.test(refanged)) return hint(hashType)
-  if (DOMAIN_RE.test(refanged.toLowerCase().replace(/\.$/, ''))) return hint('domain')
+  const at = refanged.lastIndexOf('@')
+  const host = refanged.slice(at + 1).toLowerCase()
+  if (DOMAIN_RE.test(host.replace(/\.$/, ''))) {
+    if (at < 0) return hint('domain')
+    if (EMAIL_NAME_RE.test(refanged.slice(0, at))) return hint('email')
+  }
   return hint(null)
 }

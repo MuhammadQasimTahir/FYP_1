@@ -21,3 +21,9 @@ class Settings(BaseSettings):
     # The total covers both tries. Keep it under 30: the dashboard gives up on a lookup after 30 seconds.
     otx_timeout_seconds: float = 15.0
     otx_total_seconds: float = 25.0
+
+    # A bulk import looks up this many indicators at once. More makes OTX run out of time.
+    import_concurrency: int = 3
+    # When a provider is out of free requests, a bulk import waits this long and asks again.
+    # VirusTotal's free limit is 4 requests a minute.
+    import_retry_seconds: float = 61.0

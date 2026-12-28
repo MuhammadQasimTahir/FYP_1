@@ -2,7 +2,7 @@
 
 AI-Powered Threat Intelligence Platform. Final year project, Beaconhouse National University, 2026–27.
 
-This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, three threat intelligence APIs are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline.
+This is the **vertical slice** from Month 1 of the build plan: one indicator goes in, three threat intelligence APIs are asked at the same time, and one JSON verdict comes back. Every later module plugs into this pipeline. Many indicators at once can come from a CSV file, a text or a STIX 2.1 file (see [Bulk import](#bulk-import)).
 
 ```
 POST /api/v1/lookup {"ioc": "185.220.101[.]1"}
@@ -81,11 +81,11 @@ frontend/
 
 **Theme.** All colours live in `src/styles/theme.css`. They match the Deliverable 4 prototype: navy surfaces (`#0B1622`, `#0D1B2A`, `#132235`), a teal accent (`#00D9A3`), blue for indicator types, and verdict colours used only for verdict badges, gauges, score bars and status dots. Tailwind's default palette is switched off, so nothing outside these can be used by accident. Labels, icons and copy for verdicts, statuses and providers live in `src/lib/domain.ts`.
 
-**Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (Bulk Import, OSINT Feed, Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
+**Add a page.** Build it in `src/features/<name>/<Name>Page.tsx`, export a loader from that folder's `index.ts` (`export const loadNamePage = () => import('./NamePage')`), then add an entry to `appRoutes` in `src/app/routes.tsx`. The router, sidebar, breadcrumb and Ctrl+K palette all read that list. The roadmap entries (OSINT Feed, Knowledge Graph, ATT&CK Heatmap, Reports, Asset Alerts, Export) are already there with `enabled: false`; set it to `true` once the page exists.
 
 **Add an endpoint.** Put the call in `src/features/<name>/api.ts` using `apiRequest()` with a Zod schema, then run `npm run gen:api` so the generated types match the backend.
 
-History is kept in the browser (up to 200 lookups) because the backend has no list endpoint yet; the app labels it "Local history".
+History is kept in the browser (up to 200 lookups) because the backend has no list endpoint for lookups yet; the app labels it "Local history". Lookups made by a bulk import are listed on that import's page instead.
 
 ## What a response looks like
 
@@ -116,11 +116,35 @@ Private and reserved addresses are refused with a 422 and never sent to a provid
 
 An indicator can be at most 2,048 bytes, because the database cannot index a much longer one. Letters outside English take 2 to 4 bytes each, so a long URL in Urdu, Arabic or Chinese reaches the limit sooner. A longer one is refused with a 422.
 
-Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), or `error` (the call failed; the other providers still answer).
+Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), `rate_limited` (its free limit is used up for now), or `error` (the call failed; the other providers still answer).
+
+Email addresses are accepted and saved, but none of the three services covers them yet, so their verdict is `unknown`.
 
 ### Time limits
 
 All providers are asked at once. VirusTotal and AbuseIPDB have a 10-second timeout. OTX is often slower, so it gets 15 seconds per try and one retry if it times out, with a hard stop at 25 seconds for both tries together. That keeps a slow OTX inside the 30 seconds the dashboard waits. The API sends one combined answer, so when OTX is slow the whole lookup waits for it. Change the limits with `HTTP_TIMEOUT_SECONDS`, `OTX_TIMEOUT_SECONDS` and `OTX_TOTAL_SECONDS` in `.env`.
+
+## Bulk import
+
+Open **Bulk Import** in the app, choose a CSV file, a text or a STIX 2.1 file, check the preview, then press **Enrich**. Nothing is saved or sent anywhere before that. One import can have up to 1,000 rows and 2 MB.
+
+| Input | What is read |
+|---|---|
+| CSV | The column named `ioc`, `indicator`, `value`, `observable` or similar. If there is none, the column with the most indicators. Comma, semicolon, tab and `\|` separators work. |
+| Text | Every IP, domain, URL, hash and email address, also defanged ones. Repeats are listed once. A plain name counts as a domain only if its ending is real, so `invoice.pdf` does not. |
+| STIX 2.1 | The `indicator` objects in a bundle: values compared with `=` or `IN` in their pattern. |
+
+Every value goes through the same checks as a single lookup, so private addresses and internal names are rejected with a reason. A file that is not valid CSV or not a valid STIX 2.1 bundle is refused whole.
+
+The lookups run in the background, 3 indicators at a time (`IMPORT_CONCURRENCY`). When a service runs out of free requests, the other services still answer, and the import asks that one again every 61 seconds (`IMPORT_RETRY_SECONDS`). With VirusTotal's 4 requests a minute, 10 indicators take about 2 minutes to finish and 100 take about 25. After 3 waits with no new answer, the import stops. It also stops if the API restarts. **Continue** then looks up only what is missing.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/v1/import/preview` | Lists valid and rejected rows. Saves nothing. Body: `{"method": "csv", "content": "..."}`; the method is `csv`, `text` or `stix` |
+| `POST /api/v1/import` | Same body. Saves the valid rows, starts the lookups and returns a `batch_id` |
+| `GET /api/v1/batches/{batch_id}` | Progress and results so far |
+| `GET /api/v1/batches` | The 10 newest imports |
+| `POST /api/v1/batches/{batch_id}/enrich` | Continues an import that stopped |
 
 ## How the verdict is decided
 
@@ -145,11 +169,11 @@ The tables come from Deliverable 4, Section 5.3. They are written in `backend/ap
 | Group | Tables |
 |---|---|
 | Lookups (built in Month 1) | `lookups` |
-| Threat intelligence | `submission_batches`, `indicators`, `enrichment_results`, `assessments`, `osint_sources`, `osint_items`, `entities`, `item_entities`, `attack_techniques`, `technique_mappings`, `indicator_links`, `clusters`, `cluster_members` |
+| Threat intelligence | `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results`, `assessments`, `osint_sources`, `osint_items`, `entities`, `item_entities`, `attack_techniques`, `technique_mappings`, `indicator_links`, `clusters`, `cluster_members` |
 | Generated outputs | `reports`, `report_evidence`, `hunting_leads`, `detection_rules`, `rule_validations` |
 | Monitoring and cases | `watched_assets`, `asset_alerts`, `cases`, `case_items`, `case_events` |
 
-**Only `lookups` is filled today.** The others are empty until the features that use them are built.
+**Six tables are filled today**, by single lookups and by imports: `lookups` (the full answer the app shows), `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results` and `assessments`. The others are empty until the features that use them are built. Lookups made before this change are only in `lookups`. Until Module 4 is built, every assessment has the category `unclassified` and `model_version` is `placeholder-rules-1`.
 
 **Users and roles are not here yet**, because the roles are not confirmed. Columns that will point to a user, such as `cases.owner_id`, already exist but stay empty.
 
@@ -159,6 +183,7 @@ The tables come from Deliverable 4, Section 5.3. They are written in `backend/ap
 
 | Where | Change | Why |
 |---|---|---|
+| `batch_indicators` | new table: which indicators each submission contains | an indicator is stored once but can be in many submissions |
 | `indicators.ioc_type` | also `ipv6` and `sha1` | the lookup already accepts them |
 | `enrichment_results.status` | also `not_found` | "has no record" is different from an error |
 | `enrichment_results.asn` | `BIGINT`, not `INTEGER` | large AS numbers do not fit in `INTEGER` |
@@ -173,7 +198,7 @@ After editing `models.py`, make the next migration, read the file it writes, the
 
 ```bash
 docker compose up -d db
-docker compose run --rm --user root -v ./backend:/app api alembic revision --autogenerate --rev-id 0003 -m "what changed"
+docker compose run --rm --user root -v ./backend:/app api alembic revision --autogenerate --rev-id 0004 -m "what changed"
 docker compose up --build
 ```
 
@@ -204,10 +229,14 @@ CI (`.github/workflows/ci.yml`) runs the backend tests, starts the full Compose 
 docker-compose.yml        web (nginx) + api + Postgres 16 + Redis 7
 frontend/                 React app (see Frontend above)
 backend/app/main.py       FastAPI app and routes
-backend/app/ioc.py        type detection and refanging (IPv4/6, domain, URL, MD5/SHA1/SHA256)
+backend/app/ioc.py        type detection and refanging (IPv4/6, domain, URL, email, MD5/SHA1/SHA256)
 backend/app/providers/    one file per API
 backend/app/enrich.py     concurrent calls and Redis cache
 backend/app/scoring.py    verdict rules
+backend/app/extract.py    finds the indicators in CSV, text and STIX input
+backend/app/batches.py    looks up an import in the background
+backend/app/store.py      saves submissions, indicators and results
+backend/app/tlds.txt      real domain endings, for text input
 backend/app/db.py         lookups table
 backend/app/models.py     the other tables, from Deliverable 4
 backend/migrations/       Alembic migrations that create and change the tables
@@ -216,7 +245,6 @@ backend/tests/            pytest suite
 
 ## Next, from the build plan
 
-- M1: CSV upload, free-text extraction (iocextract) and STIX 2.1 import
 - M2: the other four enrichment APIs (Shodan, WHOIS, URLScan.io, ipinfo.io), backoff and key rotation
 - Benchmark NFR-01: 10 indicators enriched in under 20 seconds
 - Auth and the 6 RBAC roles
