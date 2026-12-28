@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     vt_api_key: str = ""
     abuseipdb_api_key: str = ""
     otx_api_key: str = ""
+    urlscan_api_key: str = ""
+    ipinfo_token: str = ""
+    # Shodan (InternetDB) and WHOIS (RDAP) need no key.
 
     # Repeat lookups are served from Redis for this long (NFR-12: stay inside free-tier limits).
     cache_ttl_seconds: int = 6 * 60 * 60

@@ -14,12 +14,21 @@ from app.main import create_app
 VT = "https://www.virustotal.com/api/v3"
 ABUSE = "https://api.abuseipdb.com/api/v2/check"
 OTX = "https://otx.alienvault.com/api/v1/indicators"
+URLSCAN = "https://urlscan.io/api/v1"
+SHODAN = "https://internetdb.shodan.io"
+RDAP = "https://rdap.org"
+IPINFO = "https://api.ipinfo.io/lite"
 
 
 @pytest.fixture
 def api():
-    """Every outbound call must hit a mocked route; an unmocked call fails the test."""
+    """Every outbound call must hit a mocked route; an unmocked call fails the test.
+
+    The two services that need no key are asked on every lookup, so by default they know nothing.
+    """
     with respx.mock(assert_all_called=False) as router:
+        router.get(url__startswith=SHODAN, name="shodan").respond(404)
+        router.get(url__startswith=RDAP, name="rdap").respond(404)
         yield router
 
 

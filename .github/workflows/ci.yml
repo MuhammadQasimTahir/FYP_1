@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up --build --wait
       - run: curl -fsS http://localhost:8000/health
-      - name: Lookup works with no keys (every provider skipped)
+      - name: Lookup works with no keys (only Shodan and WHOIS are asked, and they give no score)
         run: |
           curl -fsS -X POST http://localhost:8000/api/v1/lookup \
             -H 'Content-Type: application/json' -d '{"ioc": "185.220.101.1"}' | tee /dev/stderr \

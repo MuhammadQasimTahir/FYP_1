@@ -13,7 +13,7 @@ const STEPS = [
   {
     icon: Layers,
     title: 'Every source is asked at once',
-    text: 'VirusTotal, AbuseIPDB and AlienVault OTX, in parallel. Repeat lookups come from the cache.',
+    text: 'Seven threat intelligence services, in parallel. Repeat lookups come from the cache.',
   },
   {
     icon: ShieldCheck,

@@ -59,8 +59,8 @@ export default function OverviewPage() {
               From a suspicious indicator to a verdict in seconds.
             </h1>
             <p className="mt-3 max-w-xl text-fg-secondary">
-              ThreatLens asks VirusTotal, AbuseIPDB and AlienVault OTX at once and turns their answers into
-              one explainable verdict.
+              ThreatLens asks seven threat intelligence services at once and turns their answers into one
+              explainable verdict.
             </p>
           </div>
           <div>

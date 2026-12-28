@@ -47,7 +47,13 @@ export function ProviderStatusGrid({ observations }: { observations: ProviderObs
                 <dt className="text-fg-muted">Free tier</dt>
                 <dd className="text-fg-secondary">{meta.freeTier}</dd>
                 <dt className="text-fg-muted">Server key</dt>
-                <dd className="font-mono text-xs leading-5 text-fg-secondary">{meta.envVar}</dd>
+                <dd
+                  className={
+                    meta.envVar ? 'font-mono text-xs leading-5 text-fg-secondary' : 'text-fg-secondary'
+                  }
+                >
+                  {meta.envVar ?? 'Not needed'}
+                </dd>
               </dl>
 
               <div className="glass-flat mt-4 rounded-xl p-3">
