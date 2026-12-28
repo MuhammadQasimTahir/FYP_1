@@ -2,11 +2,14 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.config import Settings
-from app.db import Base, Lookup
+from app.db import MAX_LOOKUP_ID, Base, Lookup
 from app.enrich import enrich
 from app.ioc import InvalidIOC, parse_ioc
 from app.providers import build_providers
@@ -34,6 +37,13 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
         await engine.dispose()
 
     app = FastAPI(title="ThreatLens", version="0.1.0", lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's default answer repeats the bad input. Broken Unicode cannot be written
+        # back as UTF-8, so repeating it turned this 422 into a 500.
+        errors = [{k: v for k, v in e.items() if k != "input"} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -71,8 +81,10 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
 
     @app.get("/api/v1/lookups/{lookup_id}", response_model=LookupResponse)
     async def get_lookup(lookup_id: int, request: Request) -> LookupResponse:
-        async with request.app.state.sessions() as session:
-            row = await session.get(Lookup, lookup_id)
+        row = None
+        if 1 <= lookup_id <= MAX_LOOKUP_ID:  # the database raises an error on an id its column cannot hold
+            async with request.app.state.sessions() as session:
+                row = await session.get(Lookup, lookup_id)
         if row is None:
             raise HTTPException(status_code=404, detail="no lookup with that id")
         return LookupResponse.model_validate(row.result)

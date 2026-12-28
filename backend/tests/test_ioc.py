@@ -1,6 +1,6 @@
 import pytest
 
-from app.ioc import InvalidIOC, IOCType, parse_ioc
+from app.ioc import IOC, InvalidIOC, IOCType, parse_ioc
 
 
 @pytest.mark.parametrize(
@@ -29,6 +29,79 @@ def test_detects_and_normalises(raw, value, kind):
 @pytest.mark.parametrize("raw", ["10.0.0.5", "192.168.1.1", "127.0.0.1", "::1"])
 def test_rejects_private_addresses(raw):
     with pytest.raises(InvalidIOC, match="private or reserved"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "http://10.0.0.5/admin",
+        "hxxp://192.168.1[.]10:8080/login?x=1",
+        "https://user:pass@172.16.0.1/",
+        "http://evil.example.com@10.0.0.5/",
+        "http://10.0.0.5#@evil.example.com/",
+        "http://10.0.0.5\\@evil.example.com/",
+        "ftp://127.0.0.1./file",
+        "http://[::1]:8000/",
+        "http://[fe80::1%25eth0]/",
+        "http://[::ffff:10.0.0.5]/",
+        "http://127.1/",
+        "http://2130706433/",
+        "http://0x7f000001/",
+        "http://%31%30.0.0.5/",
+        "http://１０.0.0.5/",
+        "http://169.254.169.254/latest/meta-data",
+    ],
+)
+def test_rejects_urls_with_a_private_address(raw):
+    with pytest.raises(InvalidIOC, match="private or reserved"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize(
+    "raw", ["http://localhost:8000/", "http://fileserver/share", "https://wiki.corp/page", "http://Printer.LOCAL./"]
+)
+def test_rejects_urls_with_an_internal_host(raw):
+    with pytest.raises(InvalidIOC, match="internal host name"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize("raw", ["db.corp.local", "Wiki[.]Corp", "printer.lan.", "app.internal", "nas.home.arpa"])
+def test_rejects_internal_domains(raw):
+    with pytest.raises(InvalidIOC, match="internal host name"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize("raw", ["corp.example.com", "local.example.org", "notlocal.com", "mycorp.net"])
+def test_keeps_public_domains_that_look_internal(raw):
+    assert parse_ioc(raw) == IOC(raw, IOCType.DOMAIN)
+
+
+@pytest.mark.parametrize("raw", ["http://user@/x", "http://[::zz]/", "http://10.0.0.08/", "http://::1/"])
+def test_rejects_urls_with_a_broken_host(raw):
+    with pytest.raises(InvalidIOC, match="valid host"):
+        parse_ioc(raw)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "http://185.220.101.1:8080/drop.exe",
+        "http://[2001:4860:4860::8888]/",
+        "https://evil.example.com:8443/a@b?next=//x#y",
+        "https://localhost.evil.example.com/",
+        "https://bücher.example/",
+        "http://evil.example.com/%00",
+    ],
+)
+def test_keeps_public_urls_unchanged(raw):
+    ioc = parse_ioc(raw)
+    assert (ioc.value, ioc.type) == (raw, IOCType.URL)
+
+
+@pytest.mark.parametrize("raw", ["http://evil.example.com/a\0b", "evil\0.example.com", "http://evil.example.com/\x07"])
+def test_rejects_hidden_control_characters(raw):
+    with pytest.raises(InvalidIOC, match="control character"):
         parse_ioc(raw)
 
 
