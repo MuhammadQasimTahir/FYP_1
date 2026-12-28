@@ -248,6 +248,13 @@ def test_unsafe_indicators_are_refused_before_any_provider_is_called(make_client
     assert not api.calls
 
 
+def test_a_url_too_long_for_the_database_is_a_bad_request(make_client, api):
+    resp = make_client().post("/api/v1/lookup", json={"ioc": "http://evil.example.com/" + "\u0627" * 1500})
+
+    assert resp.status_code == 422 and "too long" in resp.json()["detail"]
+    assert not api.calls
+
+
 def test_broken_unicode_is_a_bad_request(make_client, api):
     resp = make_client().post(
         "/api/v1/lookup", content=r'{"ioc": "http://evil.example.com/\ud800"}', headers={"Content-Type": "application/json"}

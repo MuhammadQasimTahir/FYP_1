@@ -114,6 +114,8 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
 
 Private and reserved addresses are refused with a 422 and never sent to a provider. The same goes for internal names (`db.corp.local`) and for a URL whose host is a private address or an internal name (`http://10.0.0.5/`, `http://localhost/`). Only a URL's host is checked, not the rest of it.
 
+An indicator can be at most 2,048 bytes, because the database cannot index a much longer one. Letters outside English take 2 to 4 bytes each, so a long URL in Urdu, Arabic or Chinese reaches the limit sooner. A longer one is refused with a 422.
+
 Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), or `error` (the call failed; the other providers still answer).
 
 ### Time limits

@@ -6,6 +6,7 @@ temporary database there, so nothing already on the server is touched.
 
 import asyncio
 import os
+import random
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -23,6 +24,7 @@ from sqlalchemy.pool import NullPool
 
 from app import models as m
 from app.db import Base
+from app.ioc import MAX_IOC_BYTES, parse_ioc
 
 SERVER = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not SERVER, reason="TEST_DATABASE_URL is not set")
@@ -112,6 +114,19 @@ def test_an_old_database_keeps_its_lookups(db):
 
     command.upgrade(ALEMBIC, "head")
     assert on_database(db, saved) == before
+
+
+def test_the_longest_url_we_accept_fits_in_the_database(db):
+    command.upgrade(ALEMBIC, "head")
+    letters = random.Random(1).choices([chr(c) for c in range(0x4E00, 0x9F00)], k=674)  # random, so it cannot be compressed
+    longest = parse_ioc("http://evil.example.com/" + "".join(letters) + "ab").value
+    assert len(longest.encode()) == MAX_IOC_BYTES
+
+    def save(conn):
+        row = {"ioc": longest, "ioc_type": "url", "verdict": "unknown", "result": {}, "created_at": NOW}
+        conn.execute(Base.metadata.tables["lookups"].insert(), row)
+
+    on_database(db, save)
 
 
 def indicator(value="185.220.101.1", ioc_type=m.IndicatorType.IPV4, **extra):
