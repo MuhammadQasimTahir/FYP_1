@@ -9,7 +9,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.config import Settings
-from app.db import MAX_LOOKUP_ID, Base, Lookup
+from app.db import MAX_LOOKUP_ID, Lookup
 from app.enrich import enrich
 from app.ioc import InvalidIOC, parse_ioc
 from app.providers import build_providers
@@ -22,8 +22,6 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
     async def lifespan(app: FastAPI):
         cfg = settings or Settings()
         engine = create_async_engine(cfg.database_url)
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
         cache = redis or Redis.from_url(cfg.redis_url, decode_responses=True)
         http = httpx.AsyncClient(timeout=cfg.http_timeout_seconds)
 

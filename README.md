@@ -136,6 +136,49 @@ OTX is capped at 50 because being in a pulse only means someone shared the indic
 
 The overall score is the highest provider score. Labels use one set of thresholds: **60+ malicious**, **10–59 suspicious**, **0–9 clean**, and **unknown** when no provider had data.
 
+## Database
+
+The tables come from Deliverable 4, Section 5.3. They are written in `backend/app/models.py`, one class per entity, and each table name is the plural of its entity: `INDICATOR` is `indicators`.
+
+| Group | Tables |
+|---|---|
+| Lookups (built in Month 1) | `lookups` |
+| Threat intelligence | `submission_batches`, `indicators`, `enrichment_results`, `assessments`, `osint_sources`, `osint_items`, `entities`, `item_entities`, `attack_techniques`, `technique_mappings`, `indicator_links`, `clusters`, `cluster_members` |
+| Generated outputs | `reports`, `report_evidence`, `hunting_leads`, `detection_rules`, `rule_validations` |
+| Monitoring and cases | `watched_assets`, `asset_alerts`, `cases`, `case_items`, `case_events` |
+
+**Only `lookups` is filled today.** The others are empty until the features that use them are built.
+
+**Users and roles are not here yet**, because the roles are not confirmed. Columns that will point to a user, such as `cases.owner_id`, already exist but stay empty.
+
+**The database refuses bad data by itself**: values outside a fixed list, a confidence above 1, the same indicator twice, a case closed without its status being `closed`, and so on. Three rules need more than one table, so the code that saves the row must check them: a detection rule needs a malicious verdict, and `report_evidence.evidence_id` and `case_items.item_ref` must point to a row that exists.
+
+**Differences from Table 12:**
+
+| Where | Change | Why |
+|---|---|---|
+| `indicators.ioc_type` | also `ipv6` and `sha1` | the lookup already accepts them |
+| `enrichment_results.status` | also `not_found` | "has no record" is different from an error |
+| `enrichment_results.asn` | `BIGINT`, not `INTEGER` | large AS numbers do not fit in `INTEGER` |
+| `entities.canonical_name` | 2048 characters, not 200 | an entity can be a URL |
+| `created_at` | added to `entities`, `technique_mappings`, `indicator_links`, `reports`, `hunting_leads`, `detection_rules`, `rule_validations`, `watched_assets`, `asset_alerts`, `case_events` | they had no time, and case history and the retention rules need one |
+
+### Changing a table
+
+The tables are created and changed by [Alembic](https://alembic.sqlalchemy.org) migrations: small numbered files in `backend/migrations/versions/`. The `api` container runs any new ones each time it starts, before the API opens. Saved lookups are kept.
+
+After editing `models.py`, make the next migration, read the file it writes, then rebuild:
+
+```bash
+docker compose up -d db
+docker compose run --rm --user root -v ./backend:/app api alembic revision --autogenerate --rev-id 0003 -m "what changed"
+docker compose up --build
+```
+
+Alembic does not notice changed check rules or changed lists of allowed values, so write those by hand.
+
+See the tables with `docker compose exec db psql -U threatlens -c '\dt'`, or one table with `-c '\d indicators'`.
+
 ## Develop
 
 ```bash
@@ -144,7 +187,14 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest -q
 ```
 
-The tests mock all three APIs, so they need no keys and no network. CI (`.github/workflows/ci.yml`) runs the backend tests, starts the full Compose stack, and runs the frontend's lint, typecheck, tests, build, Playwright smoke test and image build on every push.
+The tests mock all three APIs, so they need no keys and no network. The database tests are skipped unless `TEST_DATABASE_URL` points to a PostgreSQL server; they make their own temporary database there and delete it afterwards:
+
+```bash
+docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=test postgres:16-alpine
+TEST_DATABASE_URL=postgresql+asyncpg://postgres:test@localhost:5433/postgres .venv/bin/pytest -q
+```
+
+CI (`.github/workflows/ci.yml`) runs the backend tests, starts the full Compose stack, and runs the frontend's lint, typecheck, tests, build, Playwright smoke test and image build on every push.
 
 ## Layout
 
@@ -157,6 +207,8 @@ backend/app/providers/    one file per API
 backend/app/enrich.py     concurrent calls and Redis cache
 backend/app/scoring.py    verdict rules
 backend/app/db.py         lookups table
+backend/app/models.py     the other tables, from Deliverable 4
+backend/migrations/       Alembic migrations that create and change the tables
 backend/tests/            pytest suite
 ```
 
