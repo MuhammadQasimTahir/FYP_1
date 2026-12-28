@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/v1/osint/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Every source we collect from, with the result of its last run.
+         */
+        get: operations["list_sources_api_v1_osint_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/osint/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Now
+         * @description Collect now instead of waiting for the next cycle. A source is asked at most every 5 minutes.
+         */
+        post: operations["collect_now_api_v1_osint_collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/osint/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Items
+         * @description The collected items, newest first.
+         */
+        get: operations["list_items_api_v1_osint_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -311,6 +371,74 @@ export interface components {
              */
             created_at: string;
         };
+        /** OsintEntity */
+        OsintEntity: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "threat_actor" | "malware" | "cve" | "indicator";
+            /** Name */
+            name: string;
+            ioc_type: components["schemas"]["IOCType"] | null;
+            /** Confidence */
+            confidence: number;
+        };
+        /** OsintItemOut */
+        OsintItemOut: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Body */
+            body: string | null;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Entities */
+            entities: components["schemas"]["OsintEntity"][];
+        };
+        /** OsintPage */
+        OsintPage: {
+            /** Items */
+            items: components["schemas"]["OsintItemOut"][];
+            /** Next */
+            next: string | null;
+        };
+        /** OsintSourceStatus */
+        OsintSourceStatus: {
+            /** Source Id */
+            source_id: number;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "no_key" | "waiting" | "healthy" | "rate_limited" | "failing";
+            /** Running */
+            running: boolean;
+            /** Key Name */
+            key_name: string | null;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Next Run At */
+            next_run_at: string | null;
+            /** Item Count */
+            item_count: number;
+            last_run: components["schemas"]["RunSummary"] | null;
+        };
         /** PreviewRow */
         PreviewRow: {
             /** Row */
@@ -354,6 +482,26 @@ export interface components {
              */
             readonly label: "malicious" | "suspicious" | "clean" | "unknown";
         };
+        /** RunSummary */
+        RunSummary: {
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Received */
+            received: number;
+            /** Added */
+            added: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Unreadable */
+            unreadable: number;
+            /** Detail */
+            detail: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -372,6 +520,80 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_sources_api_v1_osint_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OsintSourceStatus"][];
+                };
+            };
+        };
+    };
+    collect_now_api_v1_osint_collect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OsintSourceStatus"][];
+                };
+            };
+        };
+    };
+    list_items_api_v1_osint_items_get: {
+        parameters: {
+            query?: {
+                source_id?: number | null;
+                entity_type?: ("threat_actor" | "malware" | "cve" | "indicator") | null;
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OsintPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;

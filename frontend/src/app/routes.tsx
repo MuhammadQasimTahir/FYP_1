@@ -17,6 +17,7 @@ import type { ComponentType } from 'react'
 import { loadHistoryPage } from '@/features/history'
 import { loadBatchPage, loadImportPage } from '@/features/import'
 import { loadLookupDetailPage, loadLookupPage } from '@/features/lookup'
+import { loadOsintPage } from '@/features/osint'
 import { loadOverviewPage } from '@/features/overview'
 import { loadProvidersPage } from '@/features/providers'
 import type { ModuleTag } from '@/lib/domain'
@@ -114,6 +115,18 @@ export const appRoutes: AppRoute[] = [
     load: loadBatchPage,
   },
   {
+    id: 'osint',
+    path: '/osint',
+    title: 'OSINT Feed',
+    description: 'Threat reports collected from open sources on a schedule.',
+    icon: Rss,
+    group: 'analyze',
+    module: 'M3',
+    enabled: true,
+    nav: true,
+    load: loadOsintPage,
+  },
+  {
     id: 'history',
     path: '/history',
     title: 'History',
@@ -136,17 +149,6 @@ export const appRoutes: AppRoute[] = [
     enabled: true,
     nav: true,
     load: loadProvidersPage,
-  },
-  {
-    id: 'osint',
-    path: '/osint',
-    title: 'OSINT Feed',
-    description: 'Scheduled collection from open sources.',
-    icon: Rss,
-    group: 'roadmap',
-    module: 'M3',
-    enabled: false,
-    nav: true,
   },
   {
     id: 'graph',

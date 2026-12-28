@@ -10,7 +10,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models as m
-from app.db import Lookup
+from app.db import Base, Lookup
 from app.ioc import IOC
 from app.schemas import LookupResponse, ProviderResult
 from app.scoring import Label, combine
@@ -37,20 +37,34 @@ async def save_batch(
     session.add(batch)
     await session.flush()
 
-    # An indicator we already have keeps its id, and only its last_seen moves forward.
-    # Sorted, so that two imports at the same time cannot wait for each other forever.
+    by_ioc = await save_indicators(session, [ioc for _, ioc in iocs], m.IndicatorOrigin.ANALYST, now, batch.batch_id)
+    session.add_all(m.BatchIndicator(batch_id=batch.batch_id, ioc_id=by_ioc[ioc], row_no=row) for row, ioc in iocs)
+    await session.flush()
+    return batch.batch_id, by_ioc
+
+
+def insert_into(session: AsyncSession, table: type[Base]) -> postgresql.Insert | sqlite.Insert:
+    """An insert that can say what to do with a row that already exists. The API tests run on SQLite."""
     dialect = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
-    insert = dialect.insert(m.Indicator).values(
+    return dialect.insert(table)
+
+
+async def save_indicators(
+    session: AsyncSession, iocs: Sequence[IOC], origin: m.IndicatorOrigin, now: datetime, batch_id: UUID | None = None
+) -> dict[IOC, UUID]:
+    """Save each indicator once. One we already have keeps its id, and only its last_seen moves forward."""
+    # Sorted, so that two imports at the same time cannot wait for each other forever.
+    insert = insert_into(session, m.Indicator).values(
         [
             {
                 "value": ioc.value,
                 "ioc_type": m.IndicatorType(ioc.type),
-                "batch_id": batch.batch_id,
-                "origin": m.IndicatorOrigin.ANALYST,
+                "batch_id": batch_id,
+                "origin": origin,
                 "first_seen": now,
                 "last_seen": now,
             }
-            for ioc in sorted((ioc for _, ioc in iocs), key=lambda ioc: (ioc.value, ioc.type))
+            for ioc in sorted(iocs, key=lambda ioc: (ioc.value, ioc.type))
         ]
     )
     newer = case((insert.excluded.last_seen > m.Indicator.last_seen, insert.excluded.last_seen), else_=m.Indicator.last_seen)
@@ -60,10 +74,7 @@ async def save_batch(
         )
     )
     ids = {(value, str(ioc_type)): ioc_id for ioc_id, value, ioc_type in saved}
-    by_ioc = {ioc: ids[ioc.value, str(ioc.type)] for _, ioc in iocs}
-    session.add_all(m.BatchIndicator(batch_id=batch.batch_id, ioc_id=by_ioc[ioc], row_no=row) for row, ioc in iocs)
-    await session.flush()
-    return batch.batch_id, by_ioc
+    return {ioc: ids[ioc.value, str(ioc.type)] for ioc in iocs}
 
 
 async def save_result(

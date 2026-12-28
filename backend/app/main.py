@@ -19,6 +19,9 @@ from app.enrich import enrich
 from app.extract import BadImport, Parsed, parse_import
 from app.ioc import InvalidIOC, parse_ioc
 from app.models import BatchIndicator, Indicator, InputMethod, SubmissionBatch
+from app.osint import build_collectors
+from app.osint.api import router as osint_router
+from app.osint.runner import CollectorRunner
 from app.providers import build_providers
 from app.schemas import (
     BatchDetail,
@@ -65,13 +68,17 @@ def create_app(settings: Settings | None = None, redis: Redis | None = None) -> 
         app.state.cache = cache
         app.state.providers = build_providers(cfg, http)
         app.state.batches = BatchRunner(cfg, app.state.sessions, cache, app.state.providers)
+        app.state.collectors = CollectorRunner(cfg, app.state.sessions, build_collectors(cfg, http))
+        await app.state.collectors.start()
         yield
+        await app.state.collectors.stop()
         await app.state.batches.stop()
         await http.aclose()
         await cache.aclose()
         await engine.dispose()
 
     app = FastAPI(title="ThreatLens", version="0.1.0", lifespan=lifespan)
+    app.include_router(osint_router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
