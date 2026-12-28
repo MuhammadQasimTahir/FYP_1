@@ -1,8 +1,15 @@
+import asyncio
+import logging
+from typing import Any
 from urllib.parse import quote
+
+import httpx
 
 from app.ioc import IOC, IOCType
 from app.providers.base import Provider
 from app.schemas import ProviderResult
+
+log = logging.getLogger(__name__)
 
 _SECTION_TYPE = {
     IOCType.IPV4: "IPv4",
@@ -26,12 +33,14 @@ class OTX(Provider):
     supports = frozenset(_SECTION_TYPE)
     base_url = "https://otx.alienvault.com/api/v1/indicators"
 
+    def __init__(self, api_key: str, client: httpx.AsyncClient, *, try_seconds: float, total_seconds: float):
+        super().__init__(api_key, client)
+        self.try_seconds = try_seconds
+        self.total_seconds = total_seconds
+
     async def _lookup(self, ioc: IOC) -> ProviderResult:
         value = quote(ioc.value, safe=":/")
-        body = await self._get_json(
-            f"{self.base_url}/{_SECTION_TYPE[ioc.type]}/{value}/general",
-            headers={"X-OTX-API-KEY": self.api_key},
-        )
+        body = await self._get_with_retry(f"{self.base_url}/{_SECTION_TYPE[ioc.type]}/{value}/general")
         pulse_info = body.get("pulse_info") or {}
         count = int(pulse_info.get("count", 0))
         known_good = [v.get("name") or v.get("message") or v.get("source") for v in body.get("validation") or []]
@@ -45,3 +54,17 @@ class OTX(Provider):
         if count == 0:
             return self._result("ok", reason="not in any OTX pulse", data=data)
         return self._result("ok", score=min(_MAX_SCORE, 10 * count), reason=f"appears in {count} OTX pulses", data=data)
+
+    async def _get_with_retry(self, url: str) -> Any:
+        """Try once more after a timeout, but never spend more than total_seconds on both tries."""
+        headers = {"X-OTX-API-KEY": self.api_key}
+        try:
+            async with asyncio.timeout(self.total_seconds):
+                try:
+                    return await self._get_json(url, headers=headers, timeout=self.try_seconds)
+                except httpx.TimeoutException as exc:
+                    log.warning("otx timed out (%s), trying once more", type(exc).__name__)
+                    return await self._get_json(url, headers=headers, timeout=self.try_seconds)
+        except TimeoutError as exc:
+            # Report running out of total time the same way as any other slow answer.
+            raise httpx.ReadTimeout(f"no answer within {self.total_seconds} seconds") from exc

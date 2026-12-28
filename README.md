@@ -114,6 +114,10 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
 
 Each provider's `status` is one of: `ok`, `not_found` (it has no record), `skipped` (no API key), `unsupported` (for example AbuseIPDB with a domain), or `error` (the call failed; the other providers still answer).
 
+### Time limits
+
+All providers are asked at once. VirusTotal and AbuseIPDB have a 10-second timeout. OTX is often slower, so it gets 15 seconds per try and one retry if it times out, with a hard stop at 25 seconds for both tries together. That keeps a slow OTX inside the 30 seconds the dashboard waits. The API sends one combined answer, so when OTX is slow the whole lookup waits for it. Change the limits with `HTTP_TIMEOUT_SECONDS`, `OTX_TIMEOUT_SECONDS` and `OTX_TOTAL_SECONDS` in `.env`.
+
 ## How the verdict is decided
 
 These are placeholder rules until Module 4's severity scorer replaces them. They are deliberately simple so they can be explained.

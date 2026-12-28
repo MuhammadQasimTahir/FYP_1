@@ -46,8 +46,12 @@ class Provider(ABC):
     @abstractmethod
     async def _lookup(self, ioc: IOC) -> ProviderResult: ...
 
-    async def _get_json(self, url: str, *, headers: dict[str, str], params: dict | None = None) -> Any:
-        resp = await self.client.get(url, headers=headers, params=params)
+    async def _get_json(
+        self, url: str, *, headers: dict[str, str], params: dict | None = None, timeout: float | None = None
+    ) -> Any:
+        """GET a JSON body. Without a timeout of its own, the call uses the shared client's (HTTP_TIMEOUT_SECONDS)."""
+        limit = httpx.USE_CLIENT_DEFAULT if timeout is None else timeout
+        resp = await self.client.get(url, headers=headers, params=params, timeout=limit)
         if resp.status_code == 404:
             raise NotFound
         resp.raise_for_status()

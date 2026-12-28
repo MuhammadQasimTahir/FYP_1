@@ -16,3 +16,8 @@ class Settings(BaseSettings):
     # Repeat lookups are served from Redis for this long (NFR-12: stay inside free-tier limits).
     cache_ttl_seconds: int = 6 * 60 * 60
     http_timeout_seconds: float = 10.0
+
+    # OTX is often slow, so it gets more time per try and one retry after a timeout.
+    # The total covers both tries. Keep it under 30: the dashboard gives up on a lookup after 30 seconds.
+    otx_timeout_seconds: float = 15.0
+    otx_total_seconds: float = 25.0

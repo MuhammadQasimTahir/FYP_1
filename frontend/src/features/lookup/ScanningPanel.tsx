@@ -44,8 +44,8 @@ export function ScanningPanel({ ioc, startedAt, onCancel }: ScanningPanelProps) 
           <p className="text-sm font-medium text-fg-secondary">Analyzing</p>
           <p className="mt-1 font-mono text-lg break-all text-fg sm:text-xl">{ioc}</p>
           <p className="mt-2 text-sm text-fg-muted">
-            Every source is asked at once and has up to 10 seconds to answer. The lookup stops after{' '}
-            {LOOKUP_TIMEOUT_MS / 1000} seconds.
+            Every source is asked at once. AlienVault OTX can be slow and may take up to 25 seconds. The
+            lookup stops after {LOOKUP_TIMEOUT_MS / 1000} seconds.
           </p>
           <ul
             className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start"

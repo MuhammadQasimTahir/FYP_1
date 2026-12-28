@@ -11,5 +11,10 @@ def build_providers(settings: Settings, client: httpx.AsyncClient) -> list[Provi
     return [
         VirusTotal(settings.vt_api_key, client),
         AbuseIPDB(settings.abuseipdb_api_key, client),
-        OTX(settings.otx_api_key, client),
+        OTX(
+            settings.otx_api_key,
+            client,
+            try_seconds=settings.otx_timeout_seconds,
+            total_seconds=settings.otx_total_seconds,
+        ),
     ]
