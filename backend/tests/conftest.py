@@ -2,8 +2,11 @@ import fakeredis
 import pytest
 import respx
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
+import app.models  # noqa: F401  (loads every table into Base.metadata)
 from app.config import Settings
+from app.db import Base
 from app.main import create_app
 
 VT = "https://www.virustotal.com/api/v3"
@@ -21,6 +24,10 @@ def api():
 @pytest.fixture
 def make_client(tmp_path):
     clients = []
+    # The app no longer creates its tables. On PostgreSQL the migrations do (tests/test_database.py).
+    engine = create_engine(f"sqlite:///{tmp_path}/test.db")
+    Base.metadata.create_all(engine)
+    engine.dispose()
 
     def _make(**settings_overrides) -> TestClient:
         fields = {
