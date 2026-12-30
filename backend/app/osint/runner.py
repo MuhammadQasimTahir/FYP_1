@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import models as m
 from app.config import Settings
-from app.osint.base import Collector, RateLimited, SourceError
+from app.osint.base import Collector, RateLimited, SourceError, as_utc
 from app.osint.store import save_entries
 
 log = logging.getLogger(__name__)
@@ -19,11 +19,6 @@ _FETCH_SECONDS = 60
 _CHECK_EVERY_SECONDS = 15
 # abuse.ch asks not to fetch its lists more often than every 5 minutes.
 MIN_GAP = timedelta(minutes=5)
-
-
-def as_utc(time: datetime | None) -> datetime | None:
-    """PostgreSQL gives times with their zone. SQLite, used by the tests, drops it."""
-    return time.replace(tzinfo=UTC) if time and time.tzinfo is None else time
 
 
 class CollectorRunner:

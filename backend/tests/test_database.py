@@ -171,6 +171,10 @@ def test_collecting_on_postgresql(db, api):
         assert len({i["item_id"] for i in first["items"] + rest["items"]}) == 6
         assert rest["next"] is None
         assert len(client.get("/api/v1/osint/items?entity_type=cve").json()["items"]) == 1
+        # No service has a key here, so the verdict comes from the feed alone.
+        body = client.post("/api/v1/lookup", json={"ioc": "185.220.101.1"}).json()
+        assert (body["verdict"], body["score"]) == ("suspicious", 30)
+        assert [(r["source"], r["reported_at"]) for r in body["osint"]] == [("ThreatFox", "2026-12-28T08:00:00Z")]
 
     def again(conn):
         conn.execute(text("UPDATE osint_sources SET last_run_at = now() - interval '1 hour'"))

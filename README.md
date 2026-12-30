@@ -9,6 +9,7 @@ POST /api/v1/lookup {"ioc": "185.220.101[.]1"}
   → detect type and refang          (app/ioc.py)
   → seven services                   (app/providers/, called concurrently)
   → Redis cache for repeat lookups   (app/enrich.py, NFR-12)
+  → reports in our own OSINT feed    (app/osint/reports.py, never cached)
   → verdict and score                (app/scoring.py)
   → stored in Postgres               (app/db.py)
 ```
@@ -110,6 +111,7 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
   "verdict": "malicious",
   "score": 100,
   "reasons": [
+    "osint: reported by ThreatFox as: Cobalt Strike, control server (2 reports)",
     "virustotal: 12 of 94 engines flag it as malicious, 2 as suspicious",
     "abuseipdb: abuse confidence 100% from 4210 reports in the last 90 days",
     "otx: appears in 3 OTX pulses"
@@ -119,11 +121,16 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
     {"provider": "abuseipdb", "status": "ok", "score": 100, "label": "malicious", "...": "..."},
     {"provider": "otx", "status": "ok", "score": 30, "label": "suspicious", "...": "..."}
   ],
+  "osint": [
+    {"source": "ThreatFox", "what": "Cobalt Strike, control server", "count": 2, "url": "https://threatfox.abuse.ch/ioc/...", "reported_at": "2026-11-28T09:00:00Z"}
+  ],
   "created_at": "2026-11-29T08:52:34Z"
 }
 ```
 
 `GET /api/v1/lookups/{id}` returns a stored lookup, or 404 if there is none with that id.
+
+`osint` lists who reported the indicator in our own [OSINT feed](#osint-collection). It is empty when nobody did.
 
 Private and reserved addresses are refused with a 422 and never sent to a provider. The same goes for internal names (`db.corp.local`) and for a URL whose host is a private address or an internal name (`http://10.0.0.5/`, `http://localhost/`). Only a URL's host is checked, not the rest of it.
 
@@ -210,7 +217,14 @@ OTX is capped at 50 because being in a pulse only means someone shared the indic
 
 URLScan.io lists the pages seen on an IP address but does not score it, because one address can host thousands of unrelated sites.
 
-The overall score is the highest provider score. Labels use one set of thresholds: **60+ malicious**, **10–59 suspicious**, **0–9 clean**, and **unknown** when no provider had data.
+**Our own OSINT feed counts too.** Every lookup and every import also checks the reports we collected ourselves. If the indicator is there, it scores 30, so it is at least **suspicious** and never clean, even when all seven services say it is clean. The feed alone never makes it malicious, however many reports there are, because reports can be wrong or out of date. The result shows who reported it and as what.
+
+- The feed is read from the database each time and never cached, so a new report counts on the next lookup. Results saved earlier do not change; run the lookup again.
+- Only the exact indicator counts. ThreatFox's `1.2.3.4:443` counts for `1.2.3.4`. The host of a reported URL does not count, because it can be a shared site.
+- MalwareBazaar files are found by their SHA-256 hash only, not by SHA-1 or MD5.
+- An old report counts as much as a new one. The result shows its date.
+
+The overall score is the highest of these scores. Labels use one set of thresholds: **60+ malicious**, **10–59 suspicious**, **0–9 clean**, and **unknown** when nothing gave a score.
 
 ## Database
 
@@ -223,7 +237,7 @@ The tables come from Deliverable 4, Section 5.3. They are written in `backend/ap
 | Generated outputs | `reports`, `report_evidence`, `hunting_leads`, `detection_rules`, `rule_validations` |
 | Monitoring and cases | `watched_assets`, `asset_alerts`, `cases`, `case_items`, `case_events` |
 
-**Eleven tables are filled today.** Single lookups and imports fill six: `lookups` (the full answer the app shows), `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results` and `assessments`. OSINT collection fills `osint_sources`, `collection_runs`, `osint_items`, `entities` and `item_entities`, and adds to `indicators`. The others are empty until the features that use them are built. Lookups made before this change are only in `lookups`. Until Module 4 is built, every assessment has the category `unclassified` and `model_version` is `placeholder-rules-1`.
+**Eleven tables are filled today.** Single lookups and imports fill six: `lookups` (the full answer the app shows), `submission_batches`, `batch_indicators`, `indicators`, `enrichment_results` and `assessments`. OSINT collection fills `osint_sources`, `collection_runs`, `osint_items`, `entities` and `item_entities`, and adds to `indicators`. The others are empty until the features that use them are built. Lookups made before this change are only in `lookups`. Until Module 4 is built, every assessment has the category `unclassified` and `model_version` is `placeholder-rules-2` (`placeholder-rules-1` for lookups made before the OSINT feed counted).
 
 **Users and roles are not here yet**, because the roles are not confirmed. Columns that will point to a user, such as `cases.owner_id`, already exist but stay empty.
 

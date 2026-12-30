@@ -207,11 +207,23 @@ export const PROVIDER_META: Record<string, ProviderMeta> = {
   },
 }
 
+/** Our own OSINT feed. It gives evidence like a provider, but is not a service that we ask. */
+const OSINT_FEED_META: ProviderMeta = {
+  name: 'Our OSINT feed',
+  initials: 'OS',
+  covers: 'Indicators that our OSINT sources reported',
+  freeTier: 'Collected by this app',
+  signup: 'see the OSINT Feed page',
+  envVar: null,
+  ipOnly: false,
+}
+
 /** The providers the backend calls today, in display order. */
 export const KNOWN_PROVIDERS = Object.keys(PROVIDER_META)
 
 /** Metadata for any provider, including ones the backend adds later. */
 export function providerMeta(provider: string): ProviderMeta {
+  if (provider === 'osint') return OSINT_FEED_META
   return (
     PROVIDER_META[provider] ?? {
       name: provider.charAt(0).toUpperCase() + provider.slice(1),

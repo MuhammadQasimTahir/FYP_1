@@ -41,6 +41,17 @@ export const providerResultSchema = z.object({
   label: z.enum(VERDICTS),
 })
 
+/** What one source in our own OSINT feed reported the indicator as. */
+export const osintReportSchema = z.object({
+  source: z.string(),
+  what: z.string(),
+  /** How many times this source reported it as this. */
+  count: z.int().check(z.positive()),
+  /** The source's page about the newest of these reports. */
+  url: z.string(),
+  reported_at: z.iso.datetime({ offset: true }),
+})
+
 export const lookupResponseSchema = z.object({
   id: z.int().check(z.positive()),
   ioc: z.string(),
@@ -49,6 +60,8 @@ export const lookupResponseSchema = z.object({
   score: z.nullable(score),
   reasons: z.array(z.string()),
   providers: z.array(providerResultSchema),
+  /** What our own OSINT feed says. Empty when the indicator is not in it. */
+  osint: z._default(z.array(osintReportSchema), []),
   created_at: z.iso.datetime({ offset: true }),
 })
 
@@ -175,6 +188,7 @@ export type IocType = (typeof IOC_TYPES)[number]
 export type Verdict = (typeof VERDICTS)[number]
 export type ProviderStatus = (typeof PROVIDER_STATUSES)[number]
 export type ProviderResult = z.infer<typeof providerResultSchema>
+export type OsintReport = z.infer<typeof osintReportSchema>
 export type LookupResponse = z.infer<typeof lookupResponseSchema>
 export type ImportMethod = (typeof IMPORT_METHODS)[number]
 export type ImportPreview = z.infer<typeof importPreviewSchema>
@@ -201,6 +215,7 @@ export type SchemasMatchOpenApi = [
   Assert<Equals<ProviderStatus, Api['ProviderResult']['status']>>,
   Assert<Equals<keyof LookupResponse, keyof Api['LookupResponse']>>,
   Assert<Equals<keyof ProviderResult, keyof Api['ProviderResult']>>,
+  Assert<Equals<keyof OsintReport, keyof Api['OsintReport']>>,
   Assert<Equals<ImportMethod, Api['ImportRequest']['method']>>,
   Assert<Equals<BatchSummary['state'], Api['BatchSummary']['state']>>,
   Assert<Equals<keyof ImportPreview, keyof Api['ImportPreview']>>,

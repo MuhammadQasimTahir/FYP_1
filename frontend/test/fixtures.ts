@@ -48,6 +48,7 @@ export const maliciousPartial: LookupResponse = {
   score: 100,
   reasons: [`virustotal: ${virustotalMalicious.reason}`, `abuseipdb: ${abuseipdbMalicious.reason}`],
   providers: [virustotalMalicious, abuseipdbMalicious, otxTimeout],
+  osint: [],
   created_at: '2026-11-29T10:48:07.194Z',
 }
 
@@ -97,7 +98,39 @@ export const allSkipped: LookupResponse = {
       label: 'unknown',
     },
   ],
+  osint: [],
   created_at: '2026-11-29T10:50:00.000Z',
+}
+
+/** The services call it clean, but it is in our own OSINT feed. */
+export const reportedOnly: LookupResponse = {
+  id: 43,
+  ioc: '18.182.128.6',
+  ioc_type: 'ipv4',
+  verdict: 'suspicious',
+  score: 30,
+  reasons: [
+    'osint: reported by ThreatFox as: Cobalt Strike, control server (2 reports)',
+    'virustotal: 0 of 94 engines flag it as malicious, 0 as suspicious',
+  ],
+  providers: [
+    {
+      ...virustotalMalicious,
+      score: 0,
+      label: 'clean',
+      reason: '0 of 94 engines flag it as malicious, 0 as suspicious',
+    },
+  ],
+  osint: [
+    {
+      source: 'ThreatFox',
+      what: 'Cobalt Strike, control server',
+      count: 2,
+      url: 'https://threatfox.abuse.ch/ioc/41/',
+      reported_at: '2026-12-28T08:00:00Z',
+    },
+  ],
+  created_at: '2026-12-28T16:30:00.000Z',
 }
 
 export const privateIpError = {

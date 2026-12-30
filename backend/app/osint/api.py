@@ -10,7 +10,8 @@ from sqlalchemy import func, select, tuple_
 
 from app import models as m
 from app.ioc import InvalidIOC, IOCType, parse_ioc
-from app.osint.runner import CollectorRunner, as_utc
+from app.osint.base import as_utc
+from app.osint.runner import CollectorRunner
 
 router = APIRouter(prefix="/api/v1/osint")
 

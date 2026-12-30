@@ -14,6 +14,7 @@ interface ResultBannerProps {
 /** Explains a result that is incomplete: some sources failed, none answered, or no keys are set. */
 export function ResultBanner({ result, onRerun }: ResultBannerProps) {
   const { providers } = result
+  const reported = result.osint.length > 0
   const errored = providers.filter((p) => p.status === 'error' || p.status === 'rate_limited')
   const answered = providers.filter((p) => STATUS_META[p.status].answered)
   // Shodan and WHOIS need no key, so they can answer even when nothing is set up.
@@ -33,15 +34,17 @@ export function ResultBanner({ result, onRerun }: ResultBannerProps) {
           </Link>
         }
       >
-        Every source that can give a score was skipped, so there is no verdict yet. Add the keys to the
-        backend <span className="font-mono">.env</span> and restart it.
+        {reported
+          ? 'Every service that can give a score was skipped, so the verdict comes only from our own OSINT feed.'
+          : 'Every source that can give a score was skipped, so there is no verdict yet.'}{' '}
+        Add the keys to the backend <span className="font-mono">.env</span> and restart it.
       </Banner>
     )
   }
 
   if (errored.length === 0) return null
 
-  const partial = answered.length > 0
+  const partial = answered.length > 0 || reported
   return (
     <Banner
       icon={partial ? Info : TriangleAlert}

@@ -59,6 +59,21 @@ describe('IOC Analyzer', () => {
     expect(useHistoryStore.getState().entries).toHaveLength(0)
   })
 
+  it('shows who reported the indicator in our own feed', async () => {
+    await lookUp('18.182.128.6')
+    const heading = await screen.findByRole('heading', { name: 'Reported in our OSINT feed' })
+    const section = heading.closest('section')!
+    expect(section).toHaveTextContent('ThreatFox')
+    expect(section).toHaveTextContent('Cobalt Strike, control server')
+    expect(section).toHaveTextContent('2 reports')
+    expect(within(section).getByRole('link', { name: 'Report on ThreatFox' })).toHaveAttribute(
+      'href',
+      'https://threatfox.abuse.ch/ioc/41/',
+    )
+    expect(screen.getAllByRole('img', { name: 'Verdict: Suspicious' }).length).toBeGreaterThan(0)
+    expect(screen.getByText('Our OSINT feed')).toBeInTheDocument()
+  })
+
   it('explains when no API keys are configured', async () => {
     await lookUp('example.com')
     expect(await screen.findByText('No API keys are configured on the server')).toBeInTheDocument()
