@@ -10,7 +10,7 @@ POST /api/v1/lookup {"ioc": "185.220.101[.]1"}
   → seven services                   (app/providers/, called concurrently)
   → Redis cache for repeat lookups   (app/enrich.py, NFR-12)
   → reports in our own OSINT feed    (app/osint/reports.py, never cached)
-  → verdict and score                (app/scoring.py)
+  → verdict and score                (app/scoring.py, app/known_safe.py)
   → stored in Postgres               (app/db.py)
 ```
 
@@ -110,6 +110,7 @@ History is kept in the browser (up to 200 lookups) because the backend has no li
   "ioc_type": "ipv4",
   "verdict": "malicious",
   "score": 100,
+  "explanation": "Flagged by VirusTotal, AbuseIPDB and AlienVault OTX.",
   "reasons": [
     "osint: reported by ThreatFox as: Cobalt Strike, control server (2 reports)",
     "virustotal: 12 of 94 engines flag it as malicious, 2 as suspicious",
@@ -201,9 +202,20 @@ Not built yet: emptying the text of items after 90 days (Deliverable 4, Table 16
 
 ## How the verdict is decided
 
-These are placeholder rules until Module 4's severity scorer replaces them. They are deliberately simple so they can be explained.
+The verdict rule is Table 13 of Deliverable 4 (Section 5.3). An indicator gets the first row that fits:
 
-Each provider turns its answer into a 0–100 score, where higher is worse:
+| Verdict | Rule |
+|---|---|
+| **Malicious** | the score is 60 or more, and at least 2 services flag it |
+| **Suspicious** | the score is 30 or more, or at least 1 service flags it, or it is in our own OSINT feed |
+| **Clean** | at least 2 services answered, none flags it, and the score is below 30 |
+| **Unknown** | fewer than 2 services answered, and none flags it |
+
+A service **flags** an indicator when it gives a strong warning: 5 or more malicious engines on VirusTotal, 75% or more on AbuseIPDB, any OTX pulse, or a malicious verdict from URLScan.io. The result page says which services flagged it, and only a service that flags it can show Malicious on its own card.
+
+Only services that can flag count as "answered". Shodan, WHOIS and ipinfo.io do not, "no record" does not, and URLScan.io does not for IP addresses. Otherwise a brand new domain would be Clean because WHOIS knows who registered it.
+
+The score is the highest score of any service. It is a placeholder until Module 4's severity scorer replaces it. Each provider turns its answer into a 0–100 score, where higher is worse:
 
 | Provider | Score |
 |---|---|
@@ -217,14 +229,20 @@ OTX is capped at 50 because being in a pulse only means someone shared the indic
 
 URLScan.io lists the pages seen on an IP address but does not score it, because one address can host thousands of unrelated sites.
 
-**Our own OSINT feed counts too.** Every lookup and every import also checks the reports we collected ourselves. If the indicator is there, it scores 30, so it is at least **suspicious** and never clean, even when all seven services say it is clean. The feed alone never makes it malicious, however many reports there are, because reports can be wrong or out of date. The result shows who reported it and as what.
+**Our own OSINT feed counts too.** Every lookup and every import also checks the reports we collected ourselves. If the indicator is there, it scores 30, so it is at least **suspicious** and never clean, even when all seven services say it is clean. It is not a flag, so it never helps to make an indicator malicious, however many reports there are, because reports can be wrong or out of date. The result shows who reported it and as what.
 
 - The feed is read from the database each time and never cached, so a new report counts on the next lookup. Results saved earlier do not change; run the lookup again.
 - Only the exact indicator counts. ThreatFox's `1.2.3.4:443` counts for `1.2.3.4`. The host of a reported URL does not count, because it can be a shared site.
 - MalwareBazaar files are found by their SHA-256 hash only, not by SHA-1 or MD5.
 - An old report counts as much as a new one. The result shows its date.
 
-The overall score is the highest of these scores. Labels use one set of thresholds: **60+ malicious**, **10–59 suspicious**, **0–9 clean**, and **unknown** when nothing gave a score.
+### Known safe addresses
+
+Anyone can put an address in an OTX pulse, and people do it with ChatGPT and Google DNS too. `backend/app/known_safe.py` lists popular sites and public DNS servers. For these, a score below 60 does not count, and neither does OTX. A strong warning still counts, and so does a report in our own OSINT feed, so a listed address can still be suspicious or malicious.
+
+- Only the listed domain (with or without `www.`) and its home page are covered. `sites.google.com` and `https://github.com/someone/file.exe` are not, because attackers use them.
+- The list is written by hand. The Cisco Umbrella Top 1M is not used here: it states no licence, so we do not republish it, and being popular does not make a site safe.
+- This step is our own addition. Deliverable 4 does not describe it.
 
 ## Database
 
@@ -299,6 +317,7 @@ backend/app/ioc.py        type detection and refanging (IPv4/6, domain, URL, ema
 backend/app/providers/    one file per API
 backend/app/enrich.py     concurrent calls and Redis cache
 backend/app/scoring.py    verdict rules
+backend/app/known_safe.py popular sites and DNS servers where weak warnings do not count
 backend/app/extract.py    finds the indicators in CSV, text and STIX input
 backend/app/batches.py    looks up an import in the background
 backend/app/osint/        OSINT collectors: one file per source, the timer and the feed's endpoints

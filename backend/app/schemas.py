@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from app.extract import MAX_CONTENT_CHARS
 from app.ioc import IOCType
-from app.scoring import Label, label_for
+from app.scoring import Label, provider_label
 
 # ok: the provider answered. not_found: it has no record. skipped: no API key.
 # unsupported: it does not cover this indicator type. rate_limited: its free limit is used up
@@ -25,7 +25,7 @@ class ProviderResult(BaseModel):
     @computed_field
     @property
     def label(self) -> Label:
-        return label_for(self.score)
+        return provider_label(self)
 
 
 class OsintReport(BaseModel):
@@ -52,6 +52,8 @@ class LookupResponse(BaseModel):
     ioc_type: IOCType
     verdict: Label
     score: int | None
+    # Why this verdict, in one or two sentences. Empty for lookups saved before the Deliverable 4 rule was used.
+    explanation: str = ""
     reasons: list[str]
     providers: list[ProviderResult]
     # Empty when the indicator is not in our feed, and for lookups saved before the feed was checked.

@@ -58,6 +58,8 @@ export const lookupResponseSchema = z.object({
   ioc_type: z.enum(IOC_TYPES),
   verdict: z.enum(VERDICTS),
   score: z.nullable(score),
+  /** Why this verdict. Empty for lookups saved before the backend gave a reason. */
+  explanation: z._default(z.string(), ''),
   reasons: z.array(z.string()),
   providers: z.array(providerResultSchema),
   /** What our own OSINT feed says. Empty when the indicator is not in it. */

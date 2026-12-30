@@ -14,7 +14,7 @@ from app.db import Base, Lookup
 from app.ioc import IOC
 from app.osint.reports import find_reports
 from app.schemas import LookupResponse, ProviderResult
-from app.scoring import Label, combine
+from app.scoring import Verdict, decide
 
 # Our "unsupported" is Table 12's "not_applicable". "skipped" (no API key) is not saved, because nothing was asked.
 _STATUS = {
@@ -25,8 +25,8 @@ _STATUS = {
     "error": m.EnrichmentStatus.ERROR,
 }
 
-# assessments.model_version until Module 4's severity scorer replaces app/scoring.py.
-_RULES_VERSION = "placeholder-rules-2"
+# assessments.model_version. Change it when the rules in app/scoring.py change.
+_RULES_VERSION = "table-13-rules-1"
 
 
 async def save_batch(
@@ -83,17 +83,18 @@ async def save_result(
 ) -> LookupResponse:
     """Save what the providers and our own OSINT feed say about one indicator of a batch, and our verdict on it."""
     reports = await find_reports(session, ioc)
-    verdict, score, reasons = combine(results, reports)
-    lookup = Lookup(ioc=ioc.value, ioc_type=ioc.type, verdict=verdict, score=score)
+    verdict = decide(ioc, results, reports)
+    lookup = Lookup(ioc=ioc.value, ioc_type=ioc.type, verdict=verdict.label, score=verdict.score)
     session.add(lookup)
     await session.flush()
     response = LookupResponse(
         id=lookup.id,
         ioc=ioc.value,
         ioc_type=ioc.type,
-        verdict=verdict,
-        score=score,
-        reasons=reasons,
+        verdict=verdict.label,
+        score=verdict.score,
+        explanation=verdict.explanation,
+        reasons=verdict.reasons,
         providers=results,
         osint=reports,
         created_at=lookup.created_at,
@@ -103,7 +104,7 @@ async def save_result(
     now = datetime.now(UTC)
     # A cached answer was already saved on the day it was asked for.
     session.add_all(_enrichment(ioc_id, r, now, cache_ttl) for r in results if r.status in _STATUS and not r.cached)
-    session.add(_assessment(ioc_id, verdict, score, reasons, now))
+    session.add(_assessment(ioc_id, verdict, now))
 
     link = await session.get_one(m.BatchIndicator, (batch_id, ioc_id))
     link.lookup_id = lookup.id
@@ -127,14 +128,14 @@ def _enrichment(ioc_id: UUID, result: ProviderResult, now: datetime, cache_ttl: 
     )
 
 
-def _assessment(ioc_id: UUID, verdict: Label, score: int | None, reasons: list[str], now: datetime) -> m.Assessment:
+def _assessment(ioc_id: UUID, verdict: Verdict, now: datetime) -> m.Assessment:
     return m.Assessment(
         ioc_id=ioc_id,
         category=m.ThreatCategory.UNCLASSIFIED,
-        severity_score=score,
-        severity_band=_band(score),
-        verdict=m.Verdict(verdict),
-        factors=reasons,
+        severity_score=verdict.score,
+        severity_band=_band(verdict.score),
+        verdict=m.Verdict(verdict.label),
+        factors=verdict.reasons,
         model_version=_RULES_VERSION,
         assessed_at=now,
     )

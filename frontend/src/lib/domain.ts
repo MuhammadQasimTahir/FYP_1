@@ -72,7 +72,7 @@ export interface VerdictMeta {
 export const VERDICT_META: Record<Verdict, VerdictMeta> = {
   malicious: {
     label: 'Malicious',
-    description: 'Score 60–100. At least one source has strong evidence this is bad.',
+    description: 'Score 60 or more, and at least 2 services flag it.',
     icon: ShieldX,
     color: 'var(--color-malicious)',
     text: 'text-malicious',
@@ -82,7 +82,7 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
   },
   suspicious: {
     label: 'Suspicious',
-    description: 'Score 10–59. Some sources flag it. Worth a closer look.',
+    description: 'Score 30 or more, 1 service flags it, or it is in our OSINT feed. Worth a closer look.',
     icon: ShieldAlert,
     color: 'var(--color-suspicious)',
     text: 'text-suspicious',
@@ -92,7 +92,7 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
   },
   clean: {
     label: 'Clean',
-    description: 'Score 0–9. The sources that answered see nothing bad.',
+    description: 'Score below 30. At least 2 services answered, and none flags it.',
     icon: ShieldCheck,
     color: 'var(--color-clean)',
     text: 'text-clean',
@@ -102,7 +102,7 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
   },
   unknown: {
     label: 'Unknown',
-    description: 'No source gave a score, so there is no verdict.',
+    description: 'Fewer than 2 services answered, and none flags it.',
     icon: ShieldQuestion,
     color: 'var(--color-unknown)',
     text: 'text-unknown',

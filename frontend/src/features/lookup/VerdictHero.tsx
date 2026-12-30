@@ -33,7 +33,9 @@ export function VerdictHero({ result, durationMs, actions }: VerdictHeroProps) {
         <div className="min-w-0 flex-1 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <VerdictBadge verdict={result.verdict} size="lg" />
-            <p className="text-sm text-fg-secondary">{VERDICT_META[result.verdict].description}</p>
+            <p className="text-sm text-fg-secondary">
+              {result.explanation || VERDICT_META[result.verdict].description}
+            </p>
           </div>
 
           <div className="glass-flat flex items-center gap-3 rounded-xl px-3 py-2.5">
