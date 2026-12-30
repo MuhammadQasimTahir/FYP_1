@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from app.osint.base import clean, parse_time
-from tests.conftest import ABUSE, abuse_body, wait_for_batch
+from tests.conftest import ABUSE, OTX, VT, abuse_body, otx_body, vt_body, wait_for_batch
 
 THREATFOX = "https://threatfox-api.abuse.ch/api/v1/"
 URLHAUS = "https://urlhaus-api.abuse.ch/v1/urls/recent/limit/1000/"
@@ -331,9 +331,10 @@ def look_up(client, ioc):
 
 
 def services_say(api, abuse_score):
-    """AbuseIPDB scores the address. The other services know nothing."""
+    """AbuseIPDB scores the address. VirusTotal and OTX find nothing bad."""
     api.get(ABUSE).respond(json=abuse_body(abuse_score))
-    api.get(url__regex="virustotal|otx").respond(404)
+    api.get(url__startswith=VT).respond(json=vt_body())
+    api.get(url__startswith=OTX).respond(json=otx_body())
 
 
 def test_a_reported_indicator_is_suspicious_even_when_the_services_say_clean(client, api):
@@ -346,6 +347,7 @@ def test_a_reported_indicator_is_suspicious_even_when_the_services_say_clean(cli
     after = look_up(client, "185.220.101.1")
     assert {p["provider"] for p in after["providers"] if p["cached"]} >= {"virustotal", "abuseipdb", "otx"}
     assert (after["verdict"], after["score"]) == ("suspicious", 30)
+    assert after["explanation"] == "ThreatFox reported it in our own OSINT feed."
     assert after["osint"] == [
         {
             "source": "ThreatFox",
@@ -378,7 +380,7 @@ def test_a_report_does_not_lower_a_worse_score(client, api):
     services_say(api, 90)
     collect(client)
     body = look_up(client, "185.220.101.1")
-    assert (body["verdict"], body["score"], len(body["osint"])) == ("malicious", 90, 1)
+    assert (body["verdict"], body["score"], len(body["osint"])) == ("suspicious", 90, 1)  # the feed is not a second flag
 
 
 @pytest.mark.parametrize(

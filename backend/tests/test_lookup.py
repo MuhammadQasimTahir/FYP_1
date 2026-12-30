@@ -32,6 +32,7 @@ def test_malicious_ip_end_to_end(make_client, api):
     assert providers["virustotal"]["data"]["country"] == "DE"
     assert providers["abuseipdb"]["score"] == 100
     assert providers["otx"]["label"] == "suspicious"
+    assert body["explanation"] == "Flagged by VirusTotal, AbuseIPDB and AlienVault OTX."
     assert "virustotal: 12 of 94 engines flag it as malicious, 2 as suspicious" in body["reasons"]
 
     assert vt.calls.last.request.headers["x-apikey"] == "vt-test"
@@ -92,7 +93,7 @@ def test_url_uses_virustotal_url_id(make_client, api):
 
     body = client.post("/api/v1/lookup", json={"ioc": url}).json()
 
-    assert (body["verdict"], body["score"]) == ("suspicious", 20)
+    assert (body["verdict"], body["score"]) == ("clean", 20)  # one engine is not a flag
     assert by_provider(body)["otx"]["label"] == "unknown"
 
 

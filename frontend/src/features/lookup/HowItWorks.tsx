@@ -18,7 +18,7 @@ const STEPS = [
   {
     icon: ShieldCheck,
     title: 'One verdict, with the evidence',
-    text: 'The highest score from any source decides the verdict. Each source shows its own answer.',
+    text: 'The highest score counts, and at least two services must agree before we say malicious. Each source shows its own answer.',
   },
 ]
 

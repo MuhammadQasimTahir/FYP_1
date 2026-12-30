@@ -200,13 +200,13 @@ def test_preview_saves_and_sends_nothing(make_client, api, tmp_path):
 
 
 def test_import_saves_and_looks_up_every_valid_indicator(make_client, api, tmp_path):
-    api.get(f"{VT}/ip_addresses/8.8.8.8").respond(json=vt_body(malicious=5, country="US", asn=15169))
+    api.get(f"{VT}/ip_addresses/185.220.101.1").respond(json=vt_body(malicious=5, country="DE", asn=60729))
     api.get(ABUSE).respond(json=abuse_body(20))
-    api.get(f"{OTX}/IPv4/8.8.8.8/general").respond(json=otx_body(1))
+    api.get(f"{OTX}/IPv4/185.220.101.1/general").respond(json=otx_body(1))
     api.get(f"{VT}/domains/evil.example.com").respond(404)
     api.get(f"{OTX}/domain/evil.example.com/general").respond(json=otx_body(2))
     client = make_client()
-    content = "ioc\n8.8.8.8\nevil.example.com\nbilling@example.com\nnope\n"
+    content = "ioc\n185.220.101.1\nevil.example.com\nbilling@example.com\nnope\n"
 
     resp = client.post("/api/v1/import", json={"method": "csv", "content": content})
     assert resp.status_code == 201
@@ -214,18 +214,18 @@ def test_import_saves_and_looks_up_every_valid_indicator(make_client, api, tmp_p
 
     assert (batch["method"], batch["valid_count"], batch["rejected_count"], batch["finished_count"]) == ("csv", 3, 1, 3)
     assert [(r["row"], r["ioc"], r["verdict"], r["score"]) for r in batch["rows"]] == [
-        (1, "8.8.8.8", "malicious", 100),
+        (1, "185.220.101.1", "malicious", 100),
         (2, "evil.example.com", "suspicious", 20),
         (3, "billing@example.com", "unknown", None),
     ]
-    assert client.get(f"/api/v1/lookups/{batch['rows'][0]['lookup_id']}").json()["ioc"] == "8.8.8.8"
+    assert client.get(f"/api/v1/lookups/{batch['rows'][0]['lookup_id']}").json()["ioc"] == "185.220.101.1"
     assert [b["batch_id"] for b in client.get("/api/v1/batches").json()] == [batch["batch_id"]]
 
     assert len(rows_in(tmp_path, "indicators")) == 3
     results = rows_in(tmp_path, "enrichment_results")
     assert len(results) == 18  # 3 x 7 answers, without the 3 that were skipped for a missing key
     vt = next(r for r in results if r["provider"] == "virustotal" and r["status"] == "ok")
-    assert (vt["reputation"], vt["country"], vt["asn"]) == (100, "US", 15169)
+    assert (vt["reputation"], vt["country"], vt["asn"]) == (100, "DE", 60729)
     bands = {r["verdict"]: r["severity_band"] for r in rows_in(tmp_path, "assessments")}
     assert bands == {"malicious": "critical", "suspicious": "low", "unknown": None}
 
@@ -269,9 +269,9 @@ def test_an_import_gives_up_when_the_limit_does_not_reset_and_can_be_continued(m
     assert batch["rows"][0]["waiting_for"] == ["virustotal"] and batch["rows"][0]["lookup_id"]
     assert batch["finished_count"] == 0
 
-    vt.respond(json=vt_body(malicious=3))
+    vt.respond(json=vt_body(malicious=5))
     assert client.post(f"/api/v1/batches/{batch_id}/enrich").status_code == 202
-    assert wait_for_batch(client, batch_id)["rows"][0]["verdict"] == "malicious"
+    assert wait_for_batch(client, batch_id)["rows"][0]["verdict"] == "suspicious"  # only one service has a key
 
 
 def test_import_refuses_what_it_cannot_use(make_client, api):

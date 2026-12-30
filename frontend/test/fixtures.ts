@@ -46,6 +46,7 @@ export const maliciousPartial: LookupResponse = {
   ioc_type: 'ipv4',
   verdict: 'malicious',
   score: 100,
+  explanation: 'Flagged by VirusTotal and AbuseIPDB.',
   reasons: [`virustotal: ${virustotalMalicious.reason}`, `abuseipdb: ${abuseipdbMalicious.reason}`],
   providers: [virustotalMalicious, abuseipdbMalicious, otxTimeout],
   osint: [],
@@ -59,6 +60,7 @@ export const allSkipped: LookupResponse = {
   ioc_type: 'domain',
   verdict: 'unknown',
   score: null,
+  explanation: 'No service that can flag it has an answer, and Clean needs at least 2.',
   reasons: ['whois: example.com was registered on 1995-08-14'],
   providers: [
     {
@@ -109,6 +111,7 @@ export const reportedOnly: LookupResponse = {
   ioc_type: 'ipv4',
   verdict: 'suspicious',
   score: 30,
+  explanation: 'ThreatFox reported it in our own OSINT feed.',
   reasons: [
     'osint: reported by ThreatFox as: Cobalt Strike, control server (2 reports)',
     'virustotal: 0 of 94 engines flag it as malicious, 0 as suspicious',

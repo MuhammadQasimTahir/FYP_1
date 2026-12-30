@@ -35,6 +35,7 @@ describe('IOC Analyzer', () => {
     if (!sources) throw new Error('no sources section')
     expect(within(sources).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByText(/Answered in/)).toBeInTheDocument()
+    expect(screen.getByText('Flagged by VirusTotal and AbuseIPDB.')).toBeInTheDocument()
 
     const saved = useHistoryStore.getState().entries[0]
     expect(saved).toMatchObject({ id: maliciousPartial.id, ioc: '185.220.101.1', verdict: 'malicious' })

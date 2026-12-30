@@ -361,6 +361,11 @@ export interface components {
             verdict: "malicious" | "suspicious" | "clean" | "unknown";
             /** Score */
             score: number | null;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
             /** Reasons */
             reasons: string[];
             /** Providers */
